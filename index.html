@@ -643,7 +643,7 @@
     let weatherRetryTimer = null;
     let weatherFailures = 0;
     const WEATHER_CACHE_KEY = "grumpys-weather-v1";
-    const MAX_CACHE_AGE = 30 * 60000;
+    const MAX_CACHE_AGE = 2 * 60 * 60000; // last good forecast stays up (with its time) if updates fail
     const DEMO_MODE = new URLSearchParams(location.search).get("demo");
     const THEME_OVERRIDE = new URLSearchParams(location.search).get("theme");
     const IS_DEMO = ["storm", "snow", "clear"].includes(DEMO_MODE);
@@ -1155,7 +1155,8 @@
         const today = new Intl.DateTimeFormat("en-CA", {timeZone:TIMEZONE}).format(new Date());
         if (!cached || !Number.isFinite(age) || age < 0 || age > MAX_CACHE_AGE || cached.data?.daily?.time?.[0] !== today) return;
         renderWeather(cached.data, cached.receivedAt);
-        els.lastUpdated.textContent = `Saved forecast • Updated ${formatTime(new Date(cached.receivedAt))} • Connecting…`;
+        els.lastUpdated.textContent = `Updated ${formatTime(new Date(cached.receivedAt))}${cached.data.source === "nws" ? " • National Weather Service" : ""}`;
+        return age;
       } catch (error) { console.warn("Saved forecast unavailable", error); }
     }
 
@@ -1163,7 +1164,7 @@
       // Leave usable cards visible instead of trapping the display behind a loading overlay.
       els.loading.classList.add("hide");
       if (latestWeather && Date.now() - weatherReceivedAt <= MAX_CACHE_AGE) {
-        els.lastUpdated.textContent = `Weather delayed • Updated ${formatTime(new Date(weatherReceivedAt))} • Retrying in ${retrySeconds}s`;
+        els.lastUpdated.textContent = `Weather delayed • Updated ${formatTime(new Date(weatherReceivedAt))} • Retrying in ${retrySeconds}s • ${lastWeatherError}`;
       } else {
         latestWeather = null;
         weatherReceivedAt = 0;
@@ -1175,9 +1176,287 @@
         for (const name of ["highLow", "precipChance", "windSpeed", "sunsetTime"]) els[name].textContent = "--";
         els.hourlyRow.innerHTML = "";
         els.dailyList.innerHTML = "";
-        els.lastUpdated.textContent = `Weather connection delayed • Retrying in ${retrySeconds}s`;
+        els.lastUpdated.textContent = `Weather connection delayed • Retrying in ${retrySeconds}s • ${lastWeatherError}`;
       }
       updateStormMode();
+    }
+
+    // ---------- Weather loading: Open-Meteo first, National Weather Service as backup ----------
+    let lastWeatherError = "";
+    let weatherSource = "";
+    let openMeteoPausedUntil = 0;
+    let nwsPoint = null;
+    const NWS_HEADERS = { Accept: "application/geo+json" };
+    try { openMeteoPausedUntil = Number(localStorage.getItem("grumpys-openmeteo-pause")) || 0; } catch (error) {}
+
+    function shortError(error) {
+      const text = String((error && error.message) || error || "error");
+      if (error && error.name === "AbortError") return "timed out";
+      if (/failed to fetch|networkerror|load failed|network request failed/i.test(text)) return "no connection";
+      return text.slice(0, 70);
+    }
+
+    // Weather requests give up after 8 seconds: in a VXT playlist the board may only be on screen for 20–30.
+    async function getJSON(url, headers, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, { cache: "no-store", headers: headers || {}, signal: controller.signal });
+        if (!response.ok) {
+          let reason = "";
+          try { const body = await response.json(); reason = body.reason || body.title || ""; } catch (error) {}
+          throw new Error(`HTTP ${response.status}${reason ? " " + reason : ""}`);
+        }
+        return await response.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function loadOpenMeteo() {
+      const params = new URLSearchParams({
+        latitude: LATITUDE,
+        longitude: LONGITUDE,
+        current: "temperature_2m,apparent_temperature,is_day,precipitation,rain,snowfall,weather_code,wind_speed_10m",
+        hourly: "temperature_2m,precipitation_probability,weather_code",
+        daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
+        temperature_unit: "fahrenheit",
+        wind_speed_unit: "mph",
+        precipitation_unit: "inch",
+        timezone: TIMEZONE,
+        forecast_days: "7"
+      });
+      const data = await getJSON(`https://api.open-meteo.com/v1/forecast?${params.toString()}`);
+      if (!data.current || !Number.isFinite(data.current.temperature_2m) || !data.hourly || !data.hourly.time || !data.hourly.time.length || !data.daily || !data.daily.time || !data.daily.time.length) {
+        throw new Error("incomplete forecast");
+      }
+      return normalizeWeatherTimes(data);
+    }
+
+    // "YYYY-MM-DD" for a moment, in the board's timezone.
+    function localDateKey(date) {
+      const parts = new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+      const get = type => parts.find(p => p.type === type).value;
+      return `${get("year")}-${get("month")}-${get("day")}`;
+    }
+
+    // NOAA solar calculator: sunrise and sunset for a local date (NWS forecasts don't include them).
+    function sunTimes(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const rad = Math.PI / 180, deg = 180 / Math.PI;
+      const midnightUtc = Date.UTC(y, m - 1, d);
+      const T = ((midnightUtc + 18 * 3600000) / 86400000 + 2440587.5 - 2451545) / 36525;
+      const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360;
+      const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+      const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+      const C = Math.sin(M * rad) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M * rad) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * rad) * 0.000289;
+      const omega = 125.04 - 1934.136 * T;
+      const lambda = L0 + C - 0.00569 - 0.00478 * Math.sin(omega * rad);
+      const eps0 = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60;
+      const eps = eps0 + 0.00256 * Math.cos(omega * rad);
+      const decl = Math.asin(Math.sin(eps * rad) * Math.sin(lambda * rad));
+      const yv = Math.pow(Math.tan(eps * rad / 2), 2);
+      const eqTime = 4 * deg * (yv * Math.sin(2 * L0 * rad) - 2 * e * Math.sin(M * rad) + 4 * e * yv * Math.sin(M * rad) * Math.cos(2 * L0 * rad)
+        - 0.5 * yv * yv * Math.sin(4 * L0 * rad) - 1.25 * e * e * Math.sin(2 * M * rad));
+      const lat = LATITUDE * rad;
+      const cosHA = Math.cos(90.833 * rad) / (Math.cos(lat) * Math.cos(decl)) - Math.tan(lat) * Math.tan(decl);
+      const ha = deg * Math.acos(Math.max(-1, Math.min(1, cosHA)));
+      const noon = 720 - 4 * LONGITUDE - eqTime;
+      // The local date's solar noon is ~18:00 UTC, so these minutes are counted from that date's UTC midnight.
+      return {
+        sunrise: new Date(midnightUtc + (noon - ha * 4) * 60000).toISOString(),
+        sunset: new Date(midnightUtc + (noon + ha * 4) * 60000).toISOString()
+      };
+    }
+
+    // Turn NWS wording ("Chance Light Snow", "Mostly Cloudy") into the weather codes the board draws.
+    function nwsCode(text) {
+      const t = String(text || "").toLowerCase();
+      if (!t) return null;
+      if (/thunder|t-storm|tstorm/.test(t)) return 95;
+      if (/freezing drizzle/.test(t)) return 56;
+      if (/freezing rain|sleet|ice pellets|wintry mix/.test(t)) return 66;
+      if (/blizzard|heavy snow/.test(t)) return 75;
+      if (/snow shower/.test(t)) return 85;
+      if (/light snow|flurr|snow grains/.test(t)) return 71;
+      if (/snow/.test(t)) return 73;
+      if (/heavy rain/.test(t)) return 65;
+      if (/shower/.test(t)) return 80;
+      if (/drizzle/.test(t)) return 53;
+      if (/light rain/.test(t)) return 61;
+      if (/rain/.test(t)) return 63;
+      if (/fog|haze|smoke|mist/.test(t)) return 45;
+      if (/partly/.test(t)) return 2;
+      if (/mostly (sunny|clear)|fair/.test(t)) return 1;
+      if (/cloudy|overcast/.test(t)) return 3;
+      if (/sunny|clear/.test(t)) return 0;
+      return null;
+    }
+    const isPrecipCode = code => code >= 51;
+    const CODE_RANK = [0, 1, 2, 3, 45, 48, 51, 53, 55, 61, 80, 63, 81, 71, 85, 73, 77, 86, 75, 65, 82, 56, 57, 66, 67, 95, 96, 99];
+    const codeRank = code => CODE_RANK.indexOf(Number(code));
+
+    function windChill(tempF, mph) {
+      if (tempF > 50 || mph < 3) return tempF;
+      const v = Math.pow(mph, 0.16);
+      return 35.74 + 0.6215 * tempF - 35.75 * v + 0.4275 * tempF * v;
+    }
+    const parseMph = text => {
+      const nums = String(text || "").match(/\d+/g);
+      return nums ? Math.max(...nums.map(Number)) : 0;
+    };
+
+    async function loadNwsObservation() {
+      if (!nwsPoint.station) {
+        const stations = await getJSON(nwsPoint.stations, NWS_HEADERS);
+        const first = stations.features && stations.features[0];
+        if (!first) throw new Error("no NWS station");
+        nwsPoint.station = first.properties.stationIdentifier;
+      }
+      const obs = (await getJSON(`https://api.weather.gov/stations/${nwsPoint.station}/observations/latest`, NWS_HEADERS)).properties;
+      const time = Date.parse(obs.timestamp);
+      if (!Number.isFinite(time) || Date.now() - time > 2 * 3600000 || !obs.temperature || obs.temperature.value === null) return null;
+      const toF = c => c * 9 / 5 + 32;
+      const tempF = toF(obs.temperature.value);
+      const mph = obs.windSpeed && obs.windSpeed.value !== null ? obs.windSpeed.value * 0.621371 : null;
+      return { time: obs.timestamp, tempF, mph, code: nwsCode(obs.textDescription) };
+    }
+
+    async function loadNws() {
+      // The forecast address for this spot never changes, so remember it between page loads.
+      if (!nwsPoint) {
+        try { nwsPoint = JSON.parse(localStorage.getItem("grumpys-nws-point")); } catch (error) {}
+      }
+      if (!nwsPoint || !nwsPoint.hourly) {
+        const point = (await getJSON(`https://api.weather.gov/points/${LATITUDE},${LONGITUDE}`, NWS_HEADERS)).properties;
+        nwsPoint = { hourly: point.forecastHourly, stations: point.observationStations, station: null };
+      }
+      // Current conditions load alongside the forecast and are skipped if they're slow.
+      const obsPromise = loadNwsObservation().catch(error => { console.warn("NWS observation unavailable", error); return null; });
+      const periods = ((await getJSON(nwsPoint.hourly, NWS_HEADERS)).properties || {}).periods || [];
+      const now = Date.now();
+      const upcoming = periods.filter(p => Date.parse(p.endTime) > now);
+      if (!upcoming.length) throw new Error("empty forecast");
+      const obs = await Promise.race([obsPromise, new Promise(resolve => setTimeout(() => resolve(null), 2500))]);
+      try { localStorage.setItem("grumpys-nws-point", JSON.stringify(nwsPoint)); } catch (error) {}
+
+      const hourly = { time: [], temperature_2m: [], precipitation_probability: [], weather_code: [] };
+      const days = new Map();
+      for (const p of upcoming) {
+        const pop = (p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value) || 0;
+        const temp = p.temperatureUnit === "C" ? p.temperature * 9 / 5 + 32 : p.temperature;
+        let code = nwsCode(p.shortForecast);
+        if (code === null) code = 3;
+        hourly.time.push(p.startTime);
+        hourly.temperature_2m.push(temp);
+        hourly.precipitation_probability.push(pop);
+        hourly.weather_code.push(code);
+        const key = localDateKey(new Date(p.startTime));
+        if (!days.has(key)) days.set(key, []);
+        days.get(key).push({ temp, pop, code, day: p.isDaytime });
+      }
+
+      const first = upcoming[0];
+      const firstCode = hourly.weather_code[0];
+      const tempNow = obs ? obs.tempF : hourly.temperature_2m[0];
+      const mphNow = obs && obs.mph !== null ? obs.mph : parseMph(first.windSpeed);
+
+      const daily = { time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_probability_max: [], sunrise: [], sunset: [] };
+      for (const [key, hours] of days) {
+        if (daily.time.length >= 7) break;
+        const temps = hours.map(h => h.temp);
+        if (key === localDateKey(new Date())) temps.push(tempNow);
+        const daytime = hours.filter(h => h.day);
+        const pool = daytime.length ? daytime : hours;
+        // Show precipitation for the day only when it is reasonably likely; otherwise the most common sky.
+        const likely = pool.filter(h => isPrecipCode(h.code) && h.pop >= 30);
+        let code;
+        if (likely.length) code = likely.reduce((a, b) => codeRank(b.code) > codeRank(a.code) ? b : a).code;
+        else {
+          const counts = {};
+          for (const h of pool) if (!isPrecipCode(h.code)) counts[h.code] = (counts[h.code] || 0) + 1;
+          const best = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+          code = best === undefined ? pool[0].code : Number(best);
+        }
+        const sun = sunTimes(key);
+        daily.time.push(key);
+        daily.weather_code.push(code);
+        daily.temperature_2m_max.push(Math.max(...temps));
+        daily.temperature_2m_min.push(Math.min(...temps));
+        daily.precipitation_probability_max.push(Math.max(...hours.map(h => h.pop)));
+        daily.sunrise.push(sun.sunrise);
+        daily.sunset.push(sun.sunset);
+      }
+      // Today's sunrise/sunset are needed even when no forecast hours remain today.
+      const todayKey = localDateKey(new Date());
+      if (daily.time[0] !== todayKey) {
+        const sun = sunTimes(todayKey);
+        daily.time.unshift(todayKey);
+        daily.weather_code.unshift(firstCode);
+        daily.temperature_2m_max.unshift(tempNow);
+        daily.temperature_2m_min.unshift(tempNow);
+        daily.precipitation_probability_max.unshift(hourly.precipitation_probability[0]);
+        daily.sunrise.unshift(sun.sunrise);
+        daily.sunset.unshift(sun.sunset);
+      }
+
+      const rise = Date.parse(daily.sunrise[0]), set = Date.parse(daily.sunset[0]);
+      return {
+        source: "nws",
+        current: {
+          time: obs ? obs.time : new Date().toISOString(),
+          temperature_2m: tempNow,
+          apparent_temperature: windChill(tempNow, mphNow),
+          is_day: now >= rise && now < set ? 1 : 0,
+          weather_code: obs && obs.code !== null ? obs.code : firstCode,
+          wind_speed_10m: mphNow
+        },
+        hourly,
+        daily
+      };
+    }
+
+    // Open-Meteo gets a 4-second head start. If it fails or is still waiting by then, the NWS backup starts too,
+    // and whichever answers first is shown — so a slow or blocked service can't use up a short playlist slot.
+    function loadWithBackup() {
+      return new Promise((resolve, reject) => {
+        const errors = [];
+        let settled = false, running = 0, backupStarted = false, headStart = null;
+        const attempt = (name, load) => {
+          running++;
+          load().then(value => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(headStart);
+            resolve({ name, value });
+          }, error => {
+            console.error(`${name} failed`, error);
+            errors.push(`${name}: ${shortError(error)}`);
+            running--;
+            if (!backupStarted) startBackup();
+            else if (!running && !settled) { settled = true; reject(new Error(errors.join(" · "))); }
+          });
+        };
+        const startBackup = () => {
+          if (backupStarted) return;
+          backupStarted = true;
+          clearTimeout(headStart);
+          attempt("NWS", loadNws);
+        };
+        if (Date.now() >= openMeteoPausedUntil) {
+          attempt("Open-Meteo", () => loadOpenMeteo().catch(error => {
+            // A 429 means this location hit Open-Meteo's free limit: use only the backup for the next hour.
+            if (/HTTP 429/.test(error.message)) {
+              openMeteoPausedUntil = Date.now() + 60 * 60000;
+              try { localStorage.setItem("grumpys-openmeteo-pause", String(openMeteoPausedUntil)); } catch (e) {}
+            }
+            throw error;
+          }));
+          headStart = setTimeout(startBackup, 4000);
+        } else {
+          startBackup();
+        }
+      });
     }
 
     async function loadWeather() {
@@ -1185,54 +1464,25 @@
       weatherRequestActive = true;
       clearTimeout(weatherRetryTimer);
       weatherRetryTimer = null;
-      const params = new URLSearchParams({
-        latitude: LATITUDE,
-        longitude: LONGITUDE,
-        current: [
-          "temperature_2m",
-          "apparent_temperature",
-          "is_day",
-          "precipitation",
-          "rain",
-          "snowfall",
-          "weather_code",
-          "wind_speed_10m"
-        ].join(","),
-        hourly: [
-          "temperature_2m",
-          "precipitation_probability",
-          "weather_code"
-        ].join(","),
-        daily: [
-          "weather_code",
-          "temperature_2m_max",
-          "temperature_2m_min",
-          "precipitation_probability_max",
-          "sunrise",
-          "sunset"
-        ].join(","),
-        temperature_unit: "fahrenheit",
-        wind_speed_unit: "mph",
-        precipitation_unit: "inch",
-        timezone: TIMEZONE,
-        forecast_days: "7"
-      });
-
-      const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
-
       try {
-        const response = await fetchWithTimeout(url, { cache: "no-store" });
-        if (!response.ok) throw new Error(`Weather request failed: ${response.status}`);
-        const data = await response.json();
-        if (!data.current || !Number.isFinite(data.current.temperature_2m) || !data.hourly?.time?.length || !data.daily?.time?.length) throw new Error("Incomplete forecast response");
-        const normalized = normalizeWeatherTimes(data);
-        renderWeather(normalized);
+        const result = await loadWithBackup();
+        const data = result.value;
+        weatherSource = result.name === "NWS" ? "National Weather Service" : "";
+        try {
+          renderWeather(data);
+        } catch (error) {
+          // Data arrived but could not be drawn: report that separately so it isn't mistaken for a network problem.
+          throw new Error(`Display error: ${shortError(error)}`);
+        }
+        lastWeatherError = "";
         weatherFailures = 0;
-        try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({data:normalized, receivedAt:weatherReceivedAt})); }
+        if (weatherSource) els.lastUpdated.textContent = `Updated ${formatTime(new Date())} • ${weatherSource}`;
+        try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({data, receivedAt:weatherReceivedAt})); }
         catch (error) { console.warn("Forecast could not be saved", error); }
       } catch (error) {
         console.error(error);
-        const retrySeconds = Math.min(120, 30 * 2 ** Math.min(weatherFailures++, 2));
+        lastWeatherError = String((error && error.message) || error).slice(0, 120);
+        const retrySeconds = [10, 30, 60, 120][Math.min(weatherFailures++, 3)];
         showWeatherFailure(retrySeconds);
         weatherRetryTimer = setTimeout(loadWeather, retrySeconds * 1000);
       } finally {
@@ -1254,9 +1504,11 @@
       runDemo();
       setInterval(runDemo, 60000);
     } else {
-      restoreWeatherCache();
+      const cachedAge = restoreWeatherCache();
       addEventListener("online", loadWeather);
-      loadWeather();
+      // If the player just reloaded the page, a forecast under 5 minutes old is reused instead of fetched again.
+      if (cachedAge !== undefined && cachedAge < 5 * 60000) weatherRetryTimer = setTimeout(loadWeather, 5 * 60000 - cachedAge);
+      else loadWeather();
       loadAlerts();
       setInterval(loadWeather, REFRESH_MINUTES * 60 * 1000);
       setInterval(loadAlerts, 2 * 60 * 1000);
