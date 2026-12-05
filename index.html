@@ -27,161 +27,121 @@
 
     body { position: relative; }
 
-    .sky {
-      position: fixed;
-      inset: 0;
-      overflow: hidden;
-      background: linear-gradient(180deg, #123a6f 0%, #69a9e8 56%, #bfd8e6 100%);
-      transition: background 2s ease, filter 2s ease;
+    /* =================== Sky: everything behind the board =================== */
+    :root { --cloud-hi: #ffffff; --cloud-lo: #cfdbea; --cloud-hl: #ffffff; --cloud-deck: #b8c6d8; --fog-rgb: 226, 231, 236; }
+    .sky-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .sc-hi { stop-color: var(--cloud-hi); }
+    .sc-lo { stop-color: var(--cloud-lo); }
+
+    .sky { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; background: #0b1020; }
+    .sky-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+    .sky-base { background: linear-gradient(180deg, #1467b3 0%, #4fa3e8 50%, #bfe3fb 100%); }
+
+    /* Night sky */
+    .sky-stars { opacity: 0; transition: opacity 3s ease; }
+    .sky-stars svg { display: block; width: 100%; height: 100%; }
+    .tw1 { animation: twinkle 4.2s ease-in-out infinite alternate; }
+    .tw2 { animation: twinkle 5.6s ease-in-out -2s infinite alternate; }
+    .tw3 { animation: twinkle 3.4s ease-in-out -1s infinite alternate; }
+    @keyframes twinkle { from { opacity: 1; } to { opacity: .3; } }
+    .shooting-star { position: absolute; width: 190px; height: 2px; border-radius: 2px; opacity: 0;
+      background: linear-gradient(90deg, #ffffff, rgba(255,255,255,0)); box-shadow: 0 0 6px rgba(255,255,255,.8); }
+    .shooting-star.go { animation: shoot 1.3s ease-out forwards; }
+    @keyframes shoot { 0% { opacity: 0; transform: translate(0, 0) rotate(-18deg); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-460px, 150px) rotate(-18deg); } }
+
+    /* Sun and moon (centered on their left/top point) */
+    .celestial { position: absolute; width: 170px; height: 170px; margin: -85px 0 0 -85px; opacity: 0; transition: left 2s ease, top 2s ease, opacity 2s ease; }
+    .sun-core { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%;
+      background: radial-gradient(circle at 42% 40%, #fffef2 0%, #fff4b0 28%, #ffd65a 62%, #ffa53a 100%);
+      box-shadow: 0 0 70px rgba(255,228,120,.95), 0 0 170px rgba(255,180,60,.55); transition: background 2s ease, box-shadow 2s ease; }
+    .sun-halo { position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px 0 0 -280px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,232,140,.45) 0%, rgba(255,210,110,.16) 34%, rgba(255,210,110,0) 68%);
+      animation: haloPulse 7s ease-in-out infinite; }
+    @keyframes haloPulse { 50% { opacity: .65; } }
+    .sun-rays { position: absolute; left: 50%; top: 50%; width: 980px; height: 980px; margin: -490px 0 0 -490px; border-radius: 50%;
+      background: repeating-conic-gradient(rgba(255,244,190,.17) 0deg 3.5deg, rgba(255,244,190,0) 3.5deg 15deg);
+      -webkit-mask-image: radial-gradient(circle, #000 10%, rgba(0,0,0,.45) 30%, rgba(0,0,0,0) 62%);
+      mask-image: radial-gradient(circle, #000 10%, rgba(0,0,0,.45) 30%, rgba(0,0,0,0) 62%);
+      animation: raysSpin 160s linear infinite; transition: opacity 2s ease; }
+    @keyframes raysSpin { to { transform: rotate(360deg); } }
+    .sun.warm .sun-core { background: radial-gradient(circle at 45% 42%, #fff1d6 0%, #ffc46b 40%, #ff8a3d 75%, #ff5e3a 100%);
+      box-shadow: 0 0 80px rgba(255,140,60,.9), 0 0 210px rgba(255,90,50,.5); }
+    .sun.warm .sun-halo { background: radial-gradient(circle, rgba(255,170,90,.5) 0%, rgba(255,130,70,.18) 36%, rgba(255,120,60,0) 68%); }
+    .sun.soft .sun-rays { opacity: 0; }
+    .sun.soft .sun-core { background: radial-gradient(circle, #fffdf3 0%, #fff6dc 45%, rgba(255,246,220,.35) 70%, rgba(255,246,220,0) 100%);
+      box-shadow: 0 0 140px 50px rgba(255,250,235,.35); }
+    .moon-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 26px rgba(220,232,255,.7)) drop-shadow(0 0 70px rgba(150,178,245,.35)); }
+
+    /* Weather tint laid over the sky (gray overcast, dark storm, pale snow and fog) */
+    .sky-veil { opacity: 0; transition: opacity 2s ease; }
+
+    /* Clouds */
+    .cloud-deck { opacity: 0; transition: opacity 2s ease; height: 72%; bottom: auto;
+      background: linear-gradient(180deg, var(--cloud-deck) 0%, var(--cloud-deck) 22%, rgba(0,0,0,0) 100%); }
+    .sky-cloud { position: absolute; left: 0; animation: cloudDrift linear infinite; will-change: transform; }
+    .sky-cloud svg { display: block; width: 100%; height: auto; }
+    .cl-soft { fill: var(--cloud-hi); opacity: .24; }
+    .cl-base { fill: url(#gSkyCloud); }
+    .cl-hl { fill: var(--cloud-hl); opacity: .38; }
+    @keyframes cloudDrift { from { transform: translateX(-52vw); } to { transform: translateX(112vw); } }
+
+    /* Fog banks */
+    .fog { opacity: 0; transition: opacity 2s ease; }
+    .fog-bank { position: absolute; left: -30%; width: 160%; border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(var(--fog-rgb), .8) 0%, rgba(var(--fog-rgb), .45) 42%, rgba(var(--fog-rgb), 0) 70%);
+      animation: fogDrift ease-in-out infinite alternate; will-change: transform; }
+    @keyframes fogDrift { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
+    .fog-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 55%;
+      background: linear-gradient(180deg, rgba(var(--fog-rgb), 0) 0%, rgba(var(--fog-rgb), .78) 100%); }
+    .frost { opacity: 0; transition: opacity 2s ease;
+      background: radial-gradient(ellipse at center, rgba(225,242,255,0) 52%, rgba(225,242,255,.18) 78%, rgba(235,248,255,.42) 100%); }
+
+    /* Soft dark band behind the header so its text stays readable on bright skies */
+    .header-scrim { bottom: auto; height: 24%; background: linear-gradient(180deg, rgba(8,14,24,.42) 0%, rgba(8,14,24,.18) 55%, rgba(8,14,24,0) 100%); }
+
+    /* Lightning: a flash across the clouds, sometimes with a bolt */
+    .lightning { z-index: 0; }
+    .lightning .flash { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0;
+      background: radial-gradient(ellipse at var(--fx, 40%) 8%, rgba(235,240,255,.95), rgba(190,205,255,.38) 42%, rgba(190,205,255,0) 78%); }
+    .lightning .bolt { position: absolute; top: 0; width: 220px; height: 68%; opacity: 0; overflow: visible; }
+    .lightning .bolt path { fill: none; stroke: #fffdf2; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round;
+      filter: drop-shadow(0 0 8px #c4d4ff) drop-shadow(0 0 22px #8aa8ff); }
+    .lightning .bolt path.branch { stroke-width: 2.4; }
+    .lightning.strike .flash { animation: strikeFlash 1s linear; }
+    .lightning.strike .bolt.show { animation: boltShow 1s linear; }
+    @keyframes strikeFlash { 0% { opacity: 0; } 5% { opacity: .9; } 12% { opacity: .15; } 20% { opacity: .75; } 38% { opacity: .08; } 100% { opacity: 0; } }
+    @keyframes boltShow { 0% { opacity: 0; } 5% { opacity: 1; } 12% { opacity: .25; } 20% { opacity: 1; } 32% { opacity: 0; } 100% { opacity: 0; } }
+
+    /* =================== Rain, snow, and holiday effects =================== */
+    .precip-layer, .holiday-layer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+    .precip-tilt { position: absolute; top: -25vh; left: -25vw; width: 150vw; height: 150vh; transform: rotate(12deg); transition: transform 3s ease; }
+    .drop { position: absolute; top: 0; border-radius: 999px; background: linear-gradient(180deg, rgba(210,230,255,0), rgba(228,241,255,.9));
+      animation: rainFall linear infinite; will-change: transform; }
+    .drop.icy { background: linear-gradient(180deg, rgba(225,245,255,0), rgba(240,250,255,.95)); }
+    @keyframes rainFall { from { transform: translateY(-12vh); } to { transform: translateY(165vh); } }
+    .pellet { position: absolute; top: 0; border-radius: 50%; background: #f3f9ff; box-shadow: 0 0 5px rgba(215,236,255,.95);
+      animation: rainFall linear infinite; will-change: transform; }
+    .flake-fall { position: absolute; top: 0; animation: snowFall linear infinite; will-change: transform; }
+    .flake { border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, rgba(255,255,255,.92) 34%, rgba(255,255,255,0) 70%);
+      animation: snowSway ease-in-out infinite alternate; }
+    @keyframes snowFall { from { transform: translateY(-12vh); } to { transform: translateY(165vh); } }
+    @keyframes snowSway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
+    .rain-sheet { position: absolute; top: -10%; height: 120%; width: 38%;
+      background: linear-gradient(90deg, rgba(205,218,236,0), rgba(205,218,236,.12) 45%, rgba(205,218,236,.12) 55%, rgba(205,218,236,0));
+      animation: sheetSweep linear infinite; will-change: transform; }
+    .rain-sheet.white { background: linear-gradient(90deg, rgba(245,248,252,0), rgba(245,248,252,.22) 45%, rgba(245,248,252,.22) 55%, rgba(245,248,252,0)); }
+    @keyframes sheetSweep { from { transform: translateX(-60vw) skewX(-12deg); } to { transform: translateX(140vw) skewX(-12deg); } }
+    .ground-mist { position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+      background: linear-gradient(180deg, rgba(200,212,228,0), rgba(200,212,228,.28)); }
+    .whiteout { position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+      background: radial-gradient(ellipse at 50% 55%, rgba(238,242,247,.05) 0%, rgba(238,242,247,.38) 100%);
+      animation: whiteoutPulse 9s ease-in-out infinite; }
+    @keyframes whiteoutPulse { 50% { opacity: .55; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sky-cloud, .fog-bank, .sun-rays, .sun-halo, .tw1, .tw2, .tw3, .rain-sheet, .whiteout { animation: none !important; }
+      .precip-layer, .lightning, .shooting { display: none; }
     }
-
-    .sky::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(circle at 50% 105%, rgba(255,255,255,0.06), transparent 35%),
-        linear-gradient(180deg, rgba(0,0,0,0.01), rgba(0,0,0,0.14));
-      pointer-events: none;
-    }
-
-    .celestial {
-      position: absolute;
-      width: 170px;
-      height: 170px;
-      border-radius: 50%;
-      transform: translate(-50%, -50%);
-      transition: left 2s ease, top 2s ease, opacity 2s ease, box-shadow 2s ease, background 2s ease;
-      z-index: 1;
-    }
-
-    .sun {
-      background: radial-gradient(circle, #fffce1 0%, #fff2a0 24%, #ffd85c 52%, #ff9f2e 100%);
-      box-shadow: 0 0 95px rgba(255, 232, 120, 0.98), 0 0 210px rgba(255, 178, 55, 0.68), 0 0 330px rgba(255, 215, 90, 0.28);
-      animation: celestialGlow 4s ease-in-out infinite;
-    }
-
-    .sun::before {
-      content: "";
-      position: absolute;
-      inset: -42px;
-      border-radius: 50%;
-      border: 3px solid rgba(255, 236, 150, 0.22);
-      box-shadow: 0 0 45px rgba(255, 228, 125, 0.22);
-    }
-
-    .sun::after {
-      content: "";
-      position: absolute;
-      inset: -86px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 230, 115, 0.24), transparent 64%);
-    }
-
-    .moon {
-      background: radial-gradient(circle at 38% 38%, #ffffff 0%, #edf4ff 42%, #a6b9e8 100%);
-      box-shadow: 0 0 82px rgba(225, 236, 255, 0.82), 0 0 190px rgba(151, 177, 240, 0.42), 0 0 300px rgba(190, 210, 255, 0.22);
-      animation: celestialGlow 4s ease-in-out infinite;
-    }
-
-    .moon::after {
-      content: "";
-      position: absolute;
-      width: 122px;
-      height: 122px;
-      border-radius: 50%;
-      background: rgba(12, 22, 42, 0.55);
-      top: 10px;
-      left: 42px;
-    }
-
-    @keyframes celestialGlow {
-      0%, 100% { transform: translate(-50%, -50%) scale(1); }
-      50% { transform: translate(-50%, -50%) scale(1.045); }
-    }
-
-    .path-guide {
-      position: absolute;
-      left: 7%;
-      right: 7%;
-      top: 18%;
-      height: 62%;
-      border-top: 2px dashed rgba(255,255,255,0.16);
-      border-radius: 50% 50% 0 0;
-      opacity: 0.48;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .clouds {
-      position: absolute;
-      inset: 0;
-      opacity: 0.35;
-      transition: opacity 1.5s ease;
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    .cloud {
-      position: absolute;
-      width: 270px;
-      height: 72px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.54);
-      filter: blur(0.2px);
-      animation: cloudMove linear infinite;
-    }
-
-    .cloud::before, .cloud::after {
-      content: "";
-      position: absolute;
-      border-radius: 50%;
-      background: inherit;
-    }
-
-    .cloud::before { width: 112px; height: 112px; left: 42px; top: -52px; }
-    .cloud::after { width: 138px; height: 138px; left: 112px; top: -72px; }
-    .cloud.one { top: 120px; left: -320px; animation-duration: 95s; transform: scale(1.05); }
-    .cloud.two { top: 260px; left: -520px; animation-duration: 120s; transform: scale(0.78); opacity: 0.7; }
-    .cloud.three { top: 500px; left: -460px; animation-duration: 145s; transform: scale(1.18); opacity: 0.5; }
-    .cloud.four { top: 185px; left: -760px; animation-duration: 135s; transform: scale(0.92); opacity: 0.62; }
-    .cloud.five { top: 610px; left: -680px; animation-duration: 165s; transform: scale(0.88); opacity: 0.48; }
-
-    @keyframes cloudMove { from { translate: -20vw 0; } to { translate: 135vw 0; } }
-
-    .precip-layer, .holiday-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 2;
-    }
-
-    .drop {
-      position: absolute;
-      top: -60px;
-      width: 2px;
-      height: 34px;
-      border-radius: 999px;
-      background: rgba(215, 235, 255, 0.72);
-      animation: rainFall linear infinite;
-      transform: rotate(12deg);
-    }
-
-    @keyframes rainFall { to { transform: translateY(116vh) translateX(-90px) rotate(12deg); } }
-
-    .flake {
-      position: absolute;
-      top: -40px;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.9);
-      box-shadow: 0 0 12px rgba(255,255,255,0.38);
-      animation: snowFall linear infinite;
-    }
-
-    @keyframes snowFall { to { transform: translateY(112vh) translateX(70px); } }
 
     .firework {
       position: absolute;
@@ -211,43 +171,14 @@
       text-shadow: 0 3px 16px var(--shadow);
     }
 
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 36px;
-    }
-
-    .logo-lockup { display: flex; align-items: center; gap: 20px; min-width: 0; }
-
-    .grumpys-logo {
-      width: 122px;
-      height: 122px;
-      object-fit: contain;
-      border-radius: 22px;
-      background: rgba(255,255,255,0.92);
-      padding: 7px;
-      box-shadow: 0 16px 38px rgba(0,0,0,0.25);
-      flex: 0 0 auto;
-    }
-
-    .brand-title {
-      font-size: 48px;
-      line-height: 0.95;
-      font-weight: 950;
-      letter-spacing: -1.6px;
-      margin: 0;
-      white-space: nowrap;
-    }
-
-    .location {
-      margin-top: 8px;
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--text-soft);
-      letter-spacing: 0.4px;
-    }
-
+    /* ---------- Header: logo straight on the sky, "Weather Center", town underneath ---------- */
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 36px; text-shadow: 0 2px 4px rgba(0,0,0,0.45), 0 3px 18px rgba(0,0,0,0.4); }
+    .logo-lockup { display: flex; align-items: center; gap: 26px; min-width: 0; }
+    .grumpys-logo { width: 150px; height: 141px; object-fit: contain; flex: 0 0 auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45)); }
+    .brand-title { font-size: 56px; line-height: 0.95; font-weight: 950; letter-spacing: -1.5px; margin: 0; white-space: nowrap; }
+    .brand-title span { font-weight: 400; color: rgba(255,255,255,0.88); }
+    .location { display: inline-block; margin-top: 12px; padding-top: 10px; border-top: 3px solid #f2b544;
+      font-size: 20px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--text-soft); }
     .clock { text-align: right; font-weight: 950; font-size: 44px; line-height: 1; white-space: nowrap; }
     .date { margin-top: 8px; font-size: 20px; color: var(--text-soft); font-weight: 800; white-space: nowrap; }
 
@@ -318,14 +249,13 @@
       letter-spacing: 1px;
       white-space: nowrap;
     }
+    .alert-banner.show { animation: alertGlow 2.4s ease-in-out infinite; }
+    .alert-title::before { content: "\26A0\FE0F"; margin-right: 14px; }
+    @keyframes alertGlow { 50% { box-shadow: 0 0 0 4px rgba(255,90,90,0.5), 0 16px 44px rgba(0,0,0,0.24); } }
 
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1.05fr 1fr;
-      grid-template-rows: auto 1fr;
-      gap: 24px 30px;
-      min-height: 0;
-    }
+    /* ---------- Main area: big "right now" panel above five day tiles ---------- */
+    .main-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 300px; gap: 24px; min-height: 0; }
+    .main-grid.has-alert { grid-template-rows: 74px minmax(0, 1fr) 250px; }
 
     .glass-card {
       border: 1px solid var(--card-border);
@@ -336,26 +266,10 @@
       -webkit-backdrop-filter: blur(16px);
     }
 
-    .current-card {
-      padding: 34px 40px;
-      display: grid;
-      grid-template-rows: auto auto auto;
-      align-content: start;
-      gap: 24px;
-      min-height: 0;
-    }
-
-    .condition-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-    .temp { font-size: 156px; line-height: 0.9; font-weight: 950; letter-spacing: -8px; }
-
-    .weather-visual {
-      width: 290px;
-      height: 290px;
-      position: relative;
-      flex: 0 0 auto;
-      filter: drop-shadow(0 14px 26px rgba(0,0,0,0.32));
-    }
-
+    .now-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; min-height: 0; }
+    .now-top { display: flex; align-items: center; padding: 20px 0 10px 52px; }
+    .temp { font-size: 300px; line-height: 0.8; font-weight: 950; letter-spacing: -14px; }
+    .weather-visual { width: 290px; height: 260px; position: relative; flex: 0 0 auto; filter: drop-shadow(0 14px 26px rgba(0,0,0,0.32)); }
     .mini-sun, .mini-moon, .mini-cloud, .mini-rain, .mini-snow { position: absolute; }
     .mini-sun { width: 138px; height: 138px; border-radius: 50%; background: #ffd85c; left: 58px; top: 34px; box-shadow: 0 0 40px rgba(255,216,92,0.8); animation: pulseSun 3s ease-in-out infinite; }
     @keyframes pulseSun { 50% { transform: scale(1.06); } }
@@ -371,45 +285,53 @@
     .mini-snow { left: 72px; top: 202px; width: 15px; height: 15px; border-radius:50%; background:white; box-shadow: 54px 10px 0 white, 108px 2px 0 white, 28px 52px 0 white, 88px 56px 0 white; animation: miniSnow 2s linear infinite; }
     @keyframes miniSnow { to { transform: translateY(20px); opacity: 0.25; } }
 
-    .condition-text { font-size: 44px; font-weight: 950; letter-spacing: -0.7px; }
-    .feels-like { font-size: 26px; color: var(--text-soft); font-weight: 850; margin-top: 6px; }
-    .summary-line { margin-top: 12px; font-size: 25px; line-height: 1.25; font-weight: 900; color: rgba(255,255,255,0.90); }
+    .now-info { padding: 30px 52px 10px 30px; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-width: 0; }
+    .condition-text { font-size: 82px; font-weight: 950; letter-spacing: -1px; line-height: 1; }
+    .feels-like { font-size: 40px; color: var(--text-soft); font-weight: 850; }
+    .stat-grid { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; }
+    .stat { background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.17); border-radius: 20px; padding: 12px 22px; }
+    .stat-label { font-size: 17px; color: var(--text-soft); font-weight: 900; text-transform: uppercase; letter-spacing: 1.2px; }
+    .stat-value { font-size: 40px; font-weight: 950; }
 
-    .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
-    .stat { background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.16); border-radius: 24px; padding: 22px 24px; }
-    .stat-label { font-size: 19px; color: var(--text-soft); font-weight: 900; text-transform: uppercase; letter-spacing: 1.2px; }
-    .stat-value { margin-top: 8px; font-size: 37px; font-weight: 950; }
+    /* Bottom row of the panel: "Coming up" and "Next 3 hours" take turns. */
+    .outlook { grid-column: 1 / -1; position: relative; height: 88px; overflow: hidden;
+      background: rgba(255,255,255,0.10); border-top: 1px solid rgba(255,255,255,0.14); }
+    .outlook.snow { background: linear-gradient(90deg, rgba(120,180,255,0.34), rgba(120,180,255,0.08)); }
+    .outlook.rain, .outlook.storms { background: linear-gradient(90deg, rgba(90,140,230,0.38), rgba(90,140,230,0.08)); }
+    .outlook.soon { box-shadow: inset 8px 0 0 #ffd36b; }
+    .outlook-slide { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: 22px; padding: 0 52px;
+      font-size: 40px; font-weight: 950; white-space: nowrap; opacity: 0; transform: translateY(-14px); transition: opacity 0.4s ease, transform 0.4s ease; }
+    /* The old line fades out first, then the new one rises in, so they never overlap. */
+    .outlook-slide.on { opacity: 1; transform: none; transition-delay: 0.45s; }
+    .outlook-tag { font-size: 19px; letter-spacing: 2px; text-transform: uppercase; padding: 8px 14px; border-radius: 999px;
+      background: rgba(255,255,255,0.2); white-space: nowrap; flex: 0 0 auto; }
+    .outlook.soon #outlookTag { background: #ffd36b; color: #2a1d00; text-shadow: none; }
+    .outlook-break { display: none; }
+    .next-hours { display: flex; align-items: center; }
+    .next-hour { display: inline-flex; align-items: center; gap: 12px; }
+    .next-hour i { font-style: normal; font-size: 42px; }
+    .next-hour em { font-style: normal; font-size: 24px; font-weight: 900; color: #cfe6ff; padding: 4px 10px; border-radius: 999px; background: rgba(120,180,255,0.3); }
+    .next-sep { width: 2px; height: 40px; background: rgba(255,255,255,0.25); margin: 0 28px; }
 
-    .side-stack { display: grid; grid-template-rows: 0.82fr 1.38fr; gap: 30px; min-height: 0; }
-    .hourly-card, .daily-card { padding: 24px; min-height: 0; overflow: hidden; }
-    .section-title { margin: 0 0 16px; font-size: 26px; font-weight: 950; letter-spacing: -0.3px; }
-    .hour-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px; }
-    .hour-box { text-align: center; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.15); border-radius: 21px; padding: 13px 6px 12px; min-width: 0; }
-    .hour-time { font-size: 16px; font-weight: 900; color: var(--text-soft); }
-    .hour-icon { font-size: 31px; margin: 7px 0 4px; }
-    .hour-temp { font-size: 28px; font-weight: 950; }
-
-    .daily-list { display: grid; grid-template-rows: repeat(5, 1fr); gap: 11px; height: calc(100% - 46px); min-height: 0; }
-    .day-row { display: grid; grid-template-columns: 1.08fr 58px 1fr 74px; align-items: center; gap: 14px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.15); border-radius: 21px; padding: 12px 18px; font-weight: 950; min-height: 0; }
-    .day-name { font-size: 24px; }
-    .day-icon { font-size: 32px; text-align: center; }
-    .day-range { font-size: 27px; text-align: right; }
-    .day-pop { text-align: right; font-size: 20px; color: var(--text-soft); }
+    /* Five day tiles */
+    .daily-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; min-height: 0; }
+    .day-tile { display: grid; justify-items: center; align-content: center; gap: 6px; text-align: center; min-height: 0; }
+    .day-tile.today { background: rgba(10,18,30,0.66); border: 2px solid #f2b544; }
+    .day-name { font-size: 34px; font-weight: 950; }
+    .day-icon { font-size: 78px; line-height: 1.05; }
+    .has-alert .day-icon { font-size: 62px; }
+    .day-range { font-size: 46px; font-weight: 950; }
+    .day-range small { font-size: 34px; color: var(--text-soft); font-weight: 850; margin-left: 10px; }
+    .day-pop { font-size: 24px; font-weight: 850; color: #bfe0ff; min-height: 28px; }
 
     .footer { display: flex; justify-content: flex-start; align-items: center; gap: 18px; color: rgba(255,255,255,0.76); font-size: 17px; font-weight: 800; min-height: 40px; }
-    .status-pill { padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.16); }
+    .status-pill { padding: 10px 16px; border-radius: 999px; background: rgba(10,18,30,0.55); border: 1px solid rgba(255,255,255,0.16); color: rgba(255,255,255,0.9); }
 
     .loading { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #07101f; color: white; font-size: 36px; font-weight: 900; transition: opacity 0.6s ease; }
     .loading.hide { opacity: 0; pointer-events: none; }
 
     .weather-app { width:1920px; height:1080px; padding:32px 48px 24px;
       grid-template-rows:auto minmax(0,1fr) auto; gap:20px; transform-origin:top left; }
-    .main-grid { grid-template-rows:minmax(0,1fr); }
-    .main-grid.has-alert { grid-template-rows:74px minmax(0,1fr); }
-    .current-card { gap:12px; padding:28px 36px; }
-    .weather-visual { height:260px; }
-    .stat-grid { margin-top:8px; }
-    .stat { padding:18px 22px; }
     .footer { min-height:32px; }
     .status-pill { padding:7px 14px; }
     .radar-card { display:none; min-width:0; min-height:0; overflow:hidden; padding:20px;
@@ -426,53 +348,54 @@
     .radar-caption { display:flex; align-items:center; justify-content:space-between; gap:16px;
       font-size:16px; color:var(--text-soft); text-shadow:none; }
     .radar-caption a { color:inherit; }
-    .storm-mode .main-grid { grid-template-columns:1.35fr 1fr; grid-template-rows:minmax(0,1fr) 162px; gap:20px; }
-    .storm-mode .main-grid.has-alert { grid-template-rows:74px minmax(0,1fr) 162px; }
-    .storm-mode .radar-card { display:grid; grid-column:1; }
-    .storm-mode .current-card { grid-column:2; padding:22px 30px; gap:8px; }
-    .storm-mode .side-stack { display:contents; }
-    .storm-mode .daily-card { display:none; }
-    .storm-mode .hourly-card { grid-column:1 / -1; padding:16px 22px; display:grid;
-      grid-template-columns:155px 1fr; align-items:center; gap:24px; }
-    .storm-mode .hourly-card .section-title { margin:0; font-size:28px; line-height:1.15; }
-    .storm-mode .hour-row { gap:18px; }
-    .storm-mode .hour-box { padding:10px 12px; display:grid; grid-template-columns:1fr 1fr; align-items:center; }
-    .storm-mode .hour-time { grid-column:1 / -1; font-size:21px; }
-    .storm-mode .hour-icon { font-size:36px; margin:5px 0 0; }
-    .storm-mode .hour-temp { font-size:34px; }
-    .storm-mode .temp { font-size:128px; }
-    .storm-mode .weather-visual { width:190px; height:170px; }
-    .storm-mode .weather-visual > * { zoom:.64; }
-    .storm-mode .condition-text { font-size:38px; line-height:1.1; }
-    .storm-mode .feels-like { font-size:24px; }
-    .storm-mode .summary-line { font-size:22px; margin-top:8px; }
-    .storm-mode .stat-grid { gap:12px; margin-top:6px; }
-    .storm-mode .stat { padding:12px 18px; border-radius:18px; }
-    .storm-mode .stat-value { margin-top:5px; font-size:32px; }
-    .storm-mode .stat-label { font-size:17px; }
-    .storm-mode .current-card { animation:conditionsSlide .65s ease-out; }
-    .storm-mode .radar-card { animation:radarAppear .65s ease-out; }
+
+    /* ---------- Storm mode: big radar on the left, conditions stacked on the right, day tiles step aside ---------- */
+    .storm-mode .main-grid { grid-template-columns: minmax(0, 1fr) 800px; grid-template-rows: minmax(0, 1fr); }
+    .storm-mode .main-grid.has-alert { grid-template-rows: 74px minmax(0, 1fr); }
+    .storm-mode .alert-banner { grid-row: 1; }
+    .storm-mode .radar-card { display: grid; grid-column: 1; grid-row: 1; }
+    .storm-mode .now-card { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .storm-mode .main-grid.has-alert .radar-card, .storm-mode .main-grid.has-alert .now-card { grid-row: 2; }
+    .storm-mode .daily-list { display: none; }
+    .storm-mode .now-top { padding: 26px 0 0 40px; }
+    .storm-mode .temp { font-size: 230px; letter-spacing: -11px; }
+    .storm-mode .weather-visual { width: 240px; height: 210px; }
+    .storm-mode .weather-visual > * { zoom: 0.75; }
+    .storm-mode .main-grid.has-alert .temp { font-size: 200px; }
+    .storm-mode .main-grid.has-alert .weather-visual { height: 180px; }
+    .storm-mode .now-info { padding: 6px 40px 10px; justify-content: flex-start; }
+    .storm-mode .condition-text { font-size: 64px; }
+    .storm-mode .feels-like { font-size: 34px; }
+    .storm-mode .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .storm-mode .outlook { grid-row: 4; height: 132px; }
+    .storm-mode .outlook-slide { flex-wrap: wrap; align-content: center; row-gap: 10px; gap: 14px; padding: 0 34px; font-size: 32px; white-space: nowrap; }
+    .storm-mode .outlook-break { display: block; flex-basis: 100%; height: 0; }
+    .storm-mode .next-hours { font-size: 25px; }
+    .storm-mode .next-hour { gap: 8px; }
+    .storm-mode .next-hour i { font-size: 30px; }
+    .storm-mode .next-hour em { font-size: 18px; padding: 3px 8px; }
+    .storm-mode .next-sep { margin: 0 10px; height: 30px; }
+    .storm-mode .now-card { animation: conditionsSlide 0.65s ease-out; }
+    .storm-mode .radar-card { animation: radarAppear 0.65s ease-out; }
     @keyframes conditionsSlide { from { transform:translateX(-80px); opacity:.45; } to { transform:none; opacity:1; } }
     @keyframes radarAppear { from { opacity:0; transform:translateX(-25px); } to { opacity:1; transform:none; } }
     @media (prefers-reduced-motion:reduce) {
-      .storm-mode .current-card, .storm-mode .radar-card { animation:none; }
+      .storm-mode .now-card, .storm-mode .radar-card, .alert-banner.show { animation:none; }
+      .outlook-slide { transition: none; }
     }
 
     /* October decorations live outside forecast cards, radar, and alerts. */
     .halloween-decor { display:none; position:absolute; inset:0; pointer-events:none; z-index:0; }
     .topbar, .main-grid, .footer { position:relative; z-index:1; }
     body.halloween { background:#09060f; --card-bg:rgba(12,8,19,.94); --card-border:rgba(167,91,222,.48); }
-    .halloween .sky::after { background:linear-gradient(180deg,rgba(9,4,17,.65),rgba(9,4,17,.88)); }
-    .halloween .path-guide { opacity:.12; }
-    .halloween .cloud { background:rgba(156,119,183,.15); }
     .halloween .halloween-decor { display:block; }
     .halloween .weather-app { grid-template-rows:auto minmax(0,1fr) 80px; }
     .halloween .brand-title { color:#ff941f; letter-spacing:-.6px; }
-    .halloween .current-card { border-color:rgba(255,141,32,.65); }
-    .halloween .hourly-card { border-color:rgba(170,93,234,.65); }
-    .halloween .daily-card { border-color:rgba(122,191,64,.48); }
-    .halloween .section-title { color:#ffae51; }
-    .halloween .stat, .halloween .hour-box, .halloween .day-row { background:rgba(113,69,144,.14); border-color:rgba(178,140,200,.22); }
+    .halloween .now-card { border-color:rgba(255,141,32,.65); }
+    .halloween .outlook { background:rgba(113,69,144,.22); border-top-color:rgba(170,93,234,.45); }
+    .halloween .day-tile { border-color:rgba(122,191,64,.48); }
+    .halloween .location { border-top-color:#ff941f; }
+    .halloween .stat, .halloween .day-tile { background:rgba(113,69,144,.14); border-color:rgba(178,140,200,.22); }
     .halloween .stat-label { color:#edbeff; }
     .halloween .loading { background:#0b0712; }
     .halloween .radar-card { background:rgba(9,7,14,.97); }
@@ -489,20 +412,98 @@
     .halloween-bat { position:absolute; width:78px; height:34px; top:76px; right:400px; color:#a34fdd; animation:batDrift 12s ease-in-out infinite; }
     @keyframes batDrift { 0%,100% { transform:translate(0,0) rotate(-3deg); } 50% { transform:translate(32px,-9px) rotate(3deg); } }
     @media (prefers-reduced-motion:reduce) { .pumpkin-face, .halloween-bat { animation:none; } }
+
+    /* =================== Christmas (Dec 1–26): Santa's Night =================== */
+
+    .xc-decor { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 0; overflow: hidden; }
+    .xc-fly { position: absolute; top: 0; left: 0; transform: translate(-1150px, 40px); will-change: transform; }
+    .xc-fly.go { animation: xcFly 14s linear forwards; }
+    .xc-fly svg { display: block; overflow: visible; filter: drop-shadow(0 0 5px rgba(255,236,190,.55)) drop-shadow(0 5px 10px rgba(0,0,0,.35)); }
+    @keyframes xcFly { from { transform: translate(-1150px, 40px); } to { transform: translate(1960px, 0px); } }
+    .xc-bob { animation: xcBob 1.6s ease-in-out infinite alternate; }
+    @keyframes xcBob { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
+    .xc-legs { animation: xcGallop .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+    @keyframes xcGallop { from { transform: scaleX(.8); } to { transform: scaleX(1.1); } }
+    .xc-nose { animation: xcNose 1.2s ease-in-out infinite alternate; }
+    @keyframes xcNose { from { opacity: .55; } to { opacity: 1; } }
+    .xc-spark { animation: xcSpark 1.4s ease-in-out infinite alternate; }
+    @keyframes xcSpark { from { opacity: .15; } to { opacity: 1; } }
+    body.xmas-c { --card-border: rgba(255,255,255,.26); }
+    .xmas-c .location { border-top: 0; padding-top: 14px;
+      background: repeating-linear-gradient(135deg, #e0313c 0 10px, #ffffff 10px 20px) top left / 100% 5px no-repeat; }
+    .xmas-c .now-card { border-color: rgba(224,49,60,.55); }
+    .xmas-c .day-tile.today { border: 4px solid transparent;
+      background: linear-gradient(rgb(14,22,36), rgb(14,22,36)) padding-box,
+                  repeating-linear-gradient(135deg, #e0313c 0 12px, #ffffff 12px 24px) border-box; }
+    .xmas-c .outlook-tag { background: rgba(224,49,60,.7); }
+
+    /* North Star and little gold stars in the header */
+    .xc-star { position: absolute; overflow: visible; animation: xcTwinkle 3.2s ease-in-out infinite alternate; transform-origin: center; }
+    @keyframes xcTwinkle { from { transform: scale(.86); opacity: .75; } to { transform: scale(1.06); opacity: 1; } }
+    /* Snowy village along the bottom */
+    .xc-village { position: absolute; left: 0; bottom: 0; width: 1920px; height: 180px; overflow: visible; }
+    /* Make room along the bottom for the town (the pills sit on the snow) */
+    .xmas-c .weather-app { grid-template-rows: auto minmax(0, 1fr) 100px; }
+    .xmas-c .footer { align-items: flex-end; }
+    .xc-bulb { animation: xcBulb 1.8s ease-in-out infinite alternate; }
+    @keyframes xcBulb { from { opacity: .55; } to { opacity: 1; } }
+    .xc-neon { animation: xcNeon 4s steps(1) infinite; }
+    @keyframes xcNeon { 0%, 46%, 50%, 100% { opacity: 1; } 47%, 49% { opacity: .35; } }
+    .xc-win { animation: xcWin 5s ease-in-out infinite alternate; }
+    @keyframes xcWin { from { opacity: .78; } to { opacity: 1; } }
+    /* Snow resting on the panels */
+    .xmas-c .now-card, .xmas-c .day-tile { position: relative; overflow: visible; }
+    .xc-cap { position: absolute; top: -13px; left: 22px; right: 22px; height: 28px; pointer-events: none; z-index: 2;
+      filter: drop-shadow(0 3px 3px rgba(20,40,70,.35)); }
+    .xc-cap svg { display: block; width: 100%; height: 100%; }
+    /* Town name and greeting take turns */
+    .xmas-c .location { transition: opacity .5s ease; }
+    .xmas-c .location.xc-fade { opacity: 0; }
+    .xc-count { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; padding: 7px 16px; border-radius: 999px;
+      background: rgba(140,16,28,.72); border: 1px solid rgba(255,255,255,.35); color: #fff; font-size: 19px; font-weight: 900; letter-spacing: .5px; }
+    .xc-count svg { width: 16px; height: 26px; }
+    .xc-cap path { fill: #f7fbff; }
+    /* The town takes some height, so storm mode with an alert bar gets a slightly smaller temperature to keep everything inside the panel */
+    .xmas-c .storm-mode .main-grid.has-alert .temp { font-size: 158px; letter-spacing: -7px; }
+    .xmas-c .storm-mode .main-grid.has-alert .weather-visual { height: 140px; }
+    .xmas-c .storm-mode .main-grid.has-alert .outlook { height: 120px; }
+    @media (prefers-reduced-motion:reduce) { .xc-fly.go, .xc-bob, .xc-legs, .xc-star, .xc-bulb, .xc-neon, .xc-win { animation:none; } }
   </style>
 </head>
 <body>
-  <div class="sky" id="sky">
-    <div class="path-guide" id="pathGuide"></div>
-    <div class="celestial sun" id="sun"></div>
-    <div class="celestial moon" id="moon"></div>
-    <div class="clouds" id="clouds">
-      <div class="cloud one"></div>
-      <div class="cloud two"></div>
-      <div class="cloud three"></div>
-      <div class="cloud four"></div>
-      <div class="cloud five"></div>
+  <svg class="sky-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="gSkyCloud" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="190"><stop offset="0" class="sc-hi"/><stop offset="1" class="sc-lo"/></linearGradient>
+      <clipPath id="cloudClip"><rect x="0" y="0" width="400" height="190"/></clipPath>
+      <radialGradient id="gMoonSky" cx="40%" cy="36%" r="68%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef3ff"/><stop offset="1" stop-color="#b4c4ea"/></radialGradient>
+      <clipPath id="moonClip"><path id="moonClipPath" d=""/></clipPath>
+    </defs>
+  </svg>
+  <div class="sky" id="sky" aria-hidden="true">
+    <div class="sky-layer sky-base" id="skyBase"></div>
+    <div class="sky-layer sky-stars" id="skyStars"></div>
+    <div class="sky-layer shooting" id="shooting"></div>
+    <div class="celestial sun" id="sun"><div class="sun-rays"></div><div class="sun-halo"></div><div class="sun-core"></div></div>
+    <div class="celestial moon" id="moon">
+      <svg class="moon-svg" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="#22305a" opacity=".5"/>
+        <path id="moonLit" d="" fill="url(#gMoonSky)"/>
+        <g clip-path="url(#moonClip)" fill="#8b9dca" opacity=".3">
+          <circle cx="38" cy="35" r="8"/><circle cx="61" cy="58" r="11"/><circle cx="33" cy="65" r="5"/>
+          <circle cx="66" cy="30" r="4.5"/><circle cx="50" cy="81" r="4"/><circle cx="76" cy="50" r="3.5"/>
+        </g>
+      </svg>
     </div>
+    <div class="sky-layer sky-veil" id="skyVeil"></div>
+    <div class="sky-layer cloud-deck" id="cloudDeck"></div>
+    <div class="sky-layer clouds" id="clouds"></div>
+    <div class="sky-layer lightning" id="lightning">
+      <div class="flash"></div>
+      <svg class="bolt" id="bolt" viewBox="0 0 220 600" preserveAspectRatio="none"><path id="boltPath" d=""/><path class="branch" id="boltBranch" d=""/></svg>
+    </div>
+    <div class="sky-layer fog" id="fog"></div>
+    <div class="sky-layer frost" id="frost"></div>
+    <div class="sky-layer header-scrim"></div>
   </div>
 
   <div class="precip-layer" id="precipLayer"></div>
@@ -513,10 +514,10 @@
     <div class="halloween-decor" aria-hidden="true"><svg class="halloween-web left" viewBox="0 0 190 130"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M0 0L190 0M0 0L185 44M0 0L152 90M0 0L84 126M0 0L0 130M0 0L40 130"/><path d="M0 30Q15 39 10 34Q34 38 33 20Q39 17 43 10Q45 7 47 0M0 62Q22 79 21 67Q62 74 65 40Q77 37 86 20Q94 16 98 0M0 100Q35 128 34 110Q101 116 103 63Q125 55 137 32Q149 27 154 0"/></g></svg><svg class="halloween-web right" viewBox="0 0 190 130"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M0 0L190 0M0 0L185 44M0 0L152 90M0 0L84 126M0 0L0 130M0 0L40 130"/><path d="M0 30Q15 39 10 34Q34 38 33 20Q39 17 43 10Q45 7 47 0M0 62Q22 79 21 67Q62 74 65 40Q77 37 86 20Q94 16 98 0M0 100Q35 128 34 110Q101 116 103 63Q125 55 137 32Q149 27 154 0"/></g></svg><svg class="halloween-pumpkin one" viewBox="0 0 120 104"><path d="M57 25Q55 7 70 5L78 12Q63 14 65 29" fill="#805136"/><g fill="#f57b16" stroke="#1b0d08" stroke-width="3"><ellipse cx="36" cy="61" rx="29" ry="37"/><ellipse cx="83" cy="61" rx="29" ry="37"/><ellipse cx="59" cy="62" rx="33" ry="39"/></g><g class="pumpkin-face" stroke="#201208" stroke-width="2.5" stroke-linejoin="round"><path d="M29 53L42 33L50 55ZM70 55L79 33L94 53Z"/><path d="M59 53L53 63L65 63Z"/><path d="M27 68L41 75L44 70L53 78L63 78L73 70L78 75L95 67Q85 92 72 88L67 83L53 83L48 88Q34 86 27 68Z"/></g></svg><svg class="halloween-pumpkin two" viewBox="0 0 120 104"><path d="M57 25Q55 7 70 5L78 12Q63 14 65 29" fill="#805136"/><g fill="#f57b16" stroke="#1b0d08" stroke-width="3"><ellipse cx="36" cy="61" rx="29" ry="37"/><ellipse cx="83" cy="61" rx="29" ry="37"/><ellipse cx="59" cy="62" rx="33" ry="39"/></g><g class="pumpkin-face" stroke="#201208" stroke-width="2.5" stroke-linejoin="round"><path d="M29 53L42 33L50 55ZM70 55L79 33L94 53Z"/><path d="M59 53L53 63L65 63Z"/><path d="M27 68L41 75L44 70L53 78L63 78L73 70L78 75L95 67Q85 92 72 88L67 83L53 83L48 88Q34 86 27 68Z"/></g></svg><svg class="halloween-bat" viewBox="0 0 120 50"><path fill="currentColor" d="M0 3Q21 6 37 25L43 22L47 9L54 17L65 17L73 9L77 22L84 25Q102 6 120 3L106 22Q92 18 91 33Q80 28 77 40L62 49L48 40Q43 28 30 33Q28 18 14 22Z"/></svg></div>
     <header class="topbar">
       <div class="logo-lockup">
-        <img class="grumpys-logo" src="grumpys-logo.png" alt="Grumpy’s logo" />
+        <img class="grumpys-logo" src="grumpys-logo-white.png" alt="Grumpy’s, St. Boni MN, est. 1986" />
         <div>
-          <h1 class="brand-title">Grumpy’s Weather Center</h1>
-          <div class="location">St. Bonifacius, MN 55375</div>
+          <h1 class="brand-title">Weather <span>Center</span></h1>
+          <div class="location">St. Bonifacius, Minnesota</div>
         </div>
       </div>
       <div>
@@ -547,48 +548,41 @@
           <span id="radarStatus">Recent radar • Times shown on map</span>
         </div>
       </article>
-      <article class="glass-card current-card">
-        <div>
-          <div class="condition-row">
-            <div class="temp" id="currentTemp">--°</div>
-            <div class="weather-visual" id="weatherVisual" aria-label="Animated current weather"></div>
-          </div>
+      <article class="glass-card now-card">
+        <div class="now-top">
+          <div class="temp" id="currentTemp">--°</div>
+          <div class="weather-visual" id="weatherVisual" aria-label="Animated current weather"></div>
+        </div>
+        <div class="now-info">
           <div class="condition-text" id="conditionText">Loading weather</div>
           <div class="feels-like" id="feelsLike">Feels like --°</div>
-          <div class="summary-line" id="summaryLine">Loading local forecast…</div>
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="stat-label">High / Low</div>
+              <div class="stat-value" id="highLow">--° / --°</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Precip</div>
+              <div class="stat-value" id="precipChance">--%</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Wind</div>
+              <div class="stat-value" id="windSpeed">-- mph</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label" id="sunLabel">Sunset</div>
+              <div class="stat-value" id="sunsetTime">--:--</div>
+            </div>
+          </div>
         </div>
-
-        <div class="stat-grid">
-          <div class="stat">
-            <div class="stat-label">Today</div>
-            <div class="stat-value" id="highLow">--° / --°</div>
-          </div>
-          <div class="stat">
-            <div class="stat-label">Precip Chance</div>
-            <div class="stat-value" id="precipChance">--%</div>
-          </div>
-          <div class="stat">
-            <div class="stat-label">Wind</div>
-            <div class="stat-value" id="windSpeed">-- mph</div>
-          </div>
-          <div class="stat">
-            <div class="stat-label">Sunset</div>
-            <div class="stat-value" id="sunsetTime">--:--</div>
-          </div>
+        <!-- Bottom row of the panel: switches between "Coming up" and "Next 3 hours" every 7 seconds. -->
+        <div class="outlook" id="outlook">
+          <div class="outlook-slide on"><span class="outlook-tag" id="outlookTag">Coming up</span><span class="outlook-break"></span><span id="summaryLine">Loading local forecast…</span></div>
+          <div class="outlook-slide"><span class="outlook-tag">Next 3 hours</span><span class="outlook-break"></span><span class="next-hours" id="hourlyRow"></span></div>
         </div>
       </article>
 
-      <div class="side-stack">
-        <article class="glass-card hourly-card">
-          <h2 class="section-title">Next 6 Hours</h2>
-          <div class="hour-row" id="hourlyRow"></div>
-        </article>
-
-        <article class="glass-card daily-card">
-          <h2 class="section-title">5-Day Forecast</h2>
-          <div class="daily-list" id="dailyList"></div>
-        </article>
-      </div>
+      <div class="daily-list" id="dailyList"></div>
     </section>
 
     <footer class="footer">
@@ -621,6 +615,9 @@
       precipChance: document.getElementById("precipChance"),
       windSpeed: document.getElementById("windSpeed"),
       sunsetTime: document.getElementById("sunsetTime"),
+      sunLabel: document.getElementById("sunLabel"),
+      outlook: document.getElementById("outlook"),
+      outlookTag: document.getElementById("outlookTag"),
       hourlyRow: document.getElementById("hourlyRow"),
       dailyList: document.getElementById("dailyList"),
       lastUpdated: document.getElementById("lastUpdated"),
@@ -638,7 +635,6 @@
     let lastStormAt = 0;
     let radarTimer = null;
     let radarGeneration = 0;
-    let lastPrecipitation = "";
     let weatherRequestActive = false;
     let weatherRetryTimer = null;
     let weatherFailures = 0;
@@ -886,105 +882,444 @@
       return [2,3,45,48,51,53,55,56,57,61,63,65,66,67,80,81,82,85,86,95,96,99].includes(Number(code));
     }
 
-    function setPrecipitation(type, intensity = 60) {
-      const key = `${type || "none"}:${intensity}`;
-      if (key === lastPrecipitation) return;
-      lastPrecipitation = key;
-      els.precipLayer.innerHTML = "";
-      if (!type) return;
+    // =================== Sky engine: picks the background for the weather and time of day ===================
+    const SKY = {
+      base: document.getElementById("skyBase"),
+      stars: document.getElementById("skyStars"),
+      shooting: document.getElementById("shooting"),
+      veil: document.getElementById("skyVeil"),
+      deck: document.getElementById("cloudDeck"),
+      fog: document.getElementById("fog"),
+      frost: document.getElementById("frost"),
+      lightning: document.getElementById("lightning"),
+      bolt: document.getElementById("bolt"),
+      boltPath: document.getElementById("boltPath"),
+      boltBranch: document.getElementById("boltBranch"),
+      moonLit: document.getElementById("moonLit"),
+      moonClip: document.getElementById("moonClipPath")
+    };
+    const skyState = { base: "", veil: "", palette: "", clouds: "", precip: "", fog: "", moonPhase: -1, strikeTimer: null, shootTimer: null };
+    const REDUCED_MOTION = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const r2 = v => Math.round(v * 100) / 100;
+    const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const between = ([a, b]) => a + Math.random() * (b - a);
 
-      const count = type === "snow" ? 90 : intensity;
-      for (let i = 0; i < count; i++) {
-        const particle = document.createElement("div");
-        particle.className = type === "snow" ? "flake" : "drop";
-        particle.style.left = Math.random() * 100 + "vw";
-        particle.style.animationDelay = (-Math.random() * 8) + "s";
-        particle.style.animationDuration = type === "snow"
-          ? (7 + Math.random() * 8) + "s"
-          : (0.55 + Math.random() * 0.55) + "s";
-        particle.style.opacity = type === "snow"
-          ? (0.35 + Math.random() * 0.65)
-          : (0.32 + Math.random() * 0.48);
-        if (type === "snow") {
-          const size = 5 + Math.random() * 8;
-          particle.style.width = size + "px";
-          particle.style.height = size + "px";
+    // How each weather code looks. cover: 0 wisps … 3 overcast, 4 low storm clouds.
+    // tone: cloud colors. veil: weather tint over the sky. sun: bright | soft | dim | hidden.
+    const SKY_SCENES = {
+      0:  { cover: 0, tone: "fair", sun: "bright" },
+      1:  { cover: 1, tone: "fair", sun: "bright" },
+      2:  { cover: 2, tone: "fair", sun: "bright" },
+      3:  { cover: 3, tone: "gray", veil: "overcast", sun: "soft" },
+      45: { cover: 3, tone: "gray", veil: "fog", fog: 1, sun: "soft" },
+      48: { cover: 3, tone: "gray", veil: "fog", fog: 1, frost: true, sun: "soft" },
+      51: { cover: 3, tone: "gray", veil: "drizzle", precip: ["drizzle", 110], fog: .3, sun: "dim" },
+      53: { cover: 3, tone: "gray", veil: "drizzle", precip: ["drizzle", 160], fog: .35, sun: "dim" },
+      55: { cover: 3, tone: "gray", veil: "drizzle", precip: ["drizzle", 220], fog: .45, sun: "dim" },
+      56: { cover: 3, tone: "gray", veil: "freezing", precip: ["freezingDrizzle", 150], frost: true, fog: .3, sun: "dim" },
+      57: { cover: 3, tone: "gray", veil: "freezing", precip: ["freezingDrizzle", 210], frost: true, fog: .35, sun: "dim" },
+      61: { cover: 3, tone: "dark", veil: "rain", precip: ["rain", 70], sun: "hidden" },
+      63: { cover: 3, tone: "dark", veil: "rain", precip: ["rain", 120], sun: "hidden" },
+      65: { cover: 4, tone: "dark", veil: "heavy", precip: ["heavyRain", 170], sun: "hidden" },
+      66: { cover: 3, tone: "dark", veil: "freezing", precip: ["freezingRain", 100], frost: true, sun: "hidden" },
+      67: { cover: 4, tone: "dark", veil: "freezing", precip: ["freezingRain", 150], frost: true, sun: "hidden" },
+      71: { cover: 3, tone: "snow", veil: "snow", precip: ["snow", 45], sun: "soft" },
+      73: { cover: 3, tone: "snow", veil: "snow", precip: ["snow", 110], sun: "dim" },
+      75: { cover: 4, tone: "snow", veil: "heavySnow", precip: ["heavySnow", 190], sun: "hidden" },
+      77: { cover: 3, tone: "snow", veil: "snow", precip: ["grains", 120], sun: "soft" },
+      80: { cover: 3, tone: "dark", veil: "drizzle", precip: ["rain", 75], sun: "dim" },
+      81: { cover: 3, tone: "dark", veil: "rain", precip: ["rain", 115], sun: "hidden" },
+      82: { cover: 4, tone: "dark", veil: "heavy", precip: ["heavyRain", 170], sun: "hidden" },
+      85: { cover: 3, tone: "snow", veil: "snow", precip: ["snow", 70], sun: "soft" },
+      86: { cover: 4, tone: "snow", veil: "heavySnow", precip: ["heavySnow", 170], sun: "hidden" },
+      95: { cover: 4, tone: "storm", veil: "storm", precip: ["heavyRain", 160], lightning: true, sun: "hidden" },
+      96: { cover: 4, tone: "storm", veil: "storm", precip: ["stormHail", 150], lightning: true, sun: "hidden" },
+      99: { cover: 4, tone: "storm", veil: "storm", precip: ["stormHail", 160], lightning: true, sun: "hidden" }
+    };
+
+    // Sky color for each part of the day.
+    const SKY_BASE = {
+      day: "linear-gradient(180deg, #1467b3 0%, #4fa3e8 50%, #bfe3fb 100%)",
+      golden: "linear-gradient(180deg, #24569a 0%, #7fb0d8 52%, #f4d39a 100%)",
+      dawn: "linear-gradient(180deg, #22346a 0%, #8e7aa8 45%, #f3a27a 80%, #ffc983 100%)",
+      dusk: "linear-gradient(180deg, #1b2b5c 0%, #7c5a8e 45%, #e8795a 78%, #f9b25e 100%)",
+      twilight: "linear-gradient(180deg, #0a1230 0%, #262d63 55%, #6e4a6e 100%)",
+      night: "linear-gradient(180deg, #04070f 0%, #0b1631 60%, #16264a 100%)",
+      halloweenDay: "linear-gradient(180deg, #1a0c2b 0%, #261229 60%, #2b170e 100%)",
+      halloweenNight: "linear-gradient(180deg, #06040d 0%, #160b25 60%, #100a18 100%)"
+    };
+    // Weather tint laid over the sky: [top color, bottom color, opacity].
+    const SKY_VEILS = {
+      day: {
+        overcast: ["#6f7d8f", "#a9b4c1", .82], fog: ["#9aa3ad", "#d3d8dc", .9], drizzle: ["#66738a", "#98a3b1", .86],
+        rain: ["#4c5869", "#7d8796", .9], heavy: ["#343e4c", "#5c6674", .94], freezing: ["#5a6c82", "#aebdcd", .9],
+        snow: ["#8996a6", "#d9e0e8", .88], heavySnow: ["#a6b1be", "#e8edf2", .94], storm: ["#1b222c", "#3a4350", .96]
+      },
+      night: {
+        overcast: ["#121926", "#212a39", .85], fog: ["#1c232d", "#3a434e", .92], drizzle: ["#10161f", "#1f2733", .88],
+        rain: ["#121a25", "#262f3d", .88], heavy: ["#0d121a", "#1d2430", .94], freezing: ["#111a26", "#27354a", .9],
+        snow: ["#1f2836", "#3c4859", .9], heavySnow: ["#2a3442", "#4c5868", .94], storm: ["#06090e", "#121820", .96]
+      }
+    };
+    // Cloud colors: top, underside, highlight, overcast ceiling.
+    const CLOUD_PALETTES = {
+      "fair-day": ["#ffffff", "#cfdbea", "#ffffff", "#b8c6d8"],
+      "fair-warm": ["#ffe3c4", "#c27f88", "#fff2e0", "#a77a8a"],
+      "fair-night": ["#46557a", "#18213b", "#93a5d4", "#121a30"],
+      "gray-day": ["#e4e9f0", "#95a2b4", "#f5f7fa", "#8e9bad"],
+      "gray-warm": ["#ead2c6", "#8a7480", "#f7e4da", "#7e6d78"],
+      "gray-night": ["#36405a", "#131926", "#5d6a88", "#151b27"],
+      "dark-day": ["#9aa5b5", "#48525f", "#bcc6d2", "#4c5664"],
+      "dark-warm": ["#9e8d8e", "#433d47", "#c4aca8", "#433c46"],
+      "dark-night": ["#272f3e", "#0b0f16", "#414c61", "#0d1118"],
+      "storm-day": ["#687183", "#1d232d", "#8b95a8", "#232a34"],
+      "storm-warm": ["#6f6670", "#211d25", "#968890", "#28232b"],
+      "storm-night": ["#1c222d", "#05070b", "#384356", "#07090d"],
+      "snow-day": ["#f2f5f9", "#b2bfcd", "#ffffff", "#c3ccd7"],
+      "snow-warm": ["#f2e2da", "#a8a0ae", "#fff6f0", "#b6aab2"],
+      "snow-night": ["#4a5570", "#202a3c", "#8d9cbf", "#2b3447"],
+      "halloween": ["#3d2b52", "#140d1f", "#7a56a0", "#1a1128"]
+    };
+    // How many clouds at each depth, and the ceiling's strength, for each cover level.
+    const CLOUD_COVER = [
+      { far: 3, mid: 0, near: 0, deck: 0, wisp: true },
+      { far: 2, mid: 3, near: 0, deck: 0 },
+      { far: 3, mid: 4, near: 2, deck: .1 },
+      { far: 5, mid: 5, near: 4, deck: .6 },
+      { far: 5, mid: 6, near: 6, deck: .9, low: true }
+    ];
+    const CLOUD_LAYERS = {
+      // "ceiling" is where clouds sit in overcast and stormy skies: higher up, under the gray ceiling.
+      far:  { w: [12, 17], top: [2, 28],  ceiling: [0, 18], op: .55, dur: [260, 330] },
+      mid:  { w: [19, 27], top: [6, 42],  ceiling: [2, 26], op: .78, dur: [180, 230] },
+      near: { w: [30, 40], top: [14, 58], ceiling: [5, 32], op: .94, dur: [120, 155] }
+    };
+
+    function seededRandom(a) {
+      return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    // ----- Stars and the moon -----
+    function buildStars() {
+      const rand = seededRandom(7), groups = ["", "", ""];
+      for (let i = 0; i < 150; i++) {
+        const r = r2(0.6 + rand() * rand() * 2.3);
+        groups[i % 3] += `<circle cx="${Math.round(rand() * 1920)}" cy="${Math.round(rand() * 780)}" r="${r}"/>`;
+      }
+      SKY.stars.innerHTML = `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"><g fill="#ffffff">` +
+        groups.map((g, i) => `<g class="tw${i + 1}">${g}</g>`).join("") + `</g></svg>`;
+    }
+
+    // Lit part of the moon. phase: 0 new, .25 first quarter, .5 full, .75 last quarter.
+    function moonPath(cx, cy, r, phase) {
+      const c = Math.cos(2 * Math.PI * phase), rx = r2(Math.abs(c) * r), waxing = phase < .5, crescent = c > 0;
+      return `M${cx} ${cy - r}A${r} ${r} 0 0 ${waxing ? 1 : 0} ${cx} ${cy + r}A${rx} ${r} 0 0 ${waxing ? (crescent ? 0 : 1) : (crescent ? 1 : 0)} ${cx} ${cy - r}Z`;
+    }
+    function updateMoonPhase() {
+      const cycles = (Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000 / 29.530588853;
+      const phase = Math.round((((cycles % 1) + 1) % 1) * 400) / 400;
+      if (phase === skyState.moonPhase) return;
+      skyState.moonPhase = phase;
+      // Keep at least a sliver visible around new moon so the moon never vanishes from the board.
+      const d = moonPath(50, 50, 46, clampN(phase, .06, .94));
+      SKY.moonLit.setAttribute("d", d);
+      SKY.moonClip.setAttribute("d", d);
+    }
+
+    function scheduleShootingStar(on) {
+      clearTimeout(skyState.shootTimer);
+      skyState.shootTimer = null;
+      if (!on || REDUCED_MOTION) return;
+      skyState.shootTimer = setTimeout(() => {
+        const s = document.createElement("div");
+        s.className = "shooting-star";
+        s.style.left = r2(35 + Math.random() * 55) + "%";
+        s.style.top = r2(4 + Math.random() * 25) + "%";
+        SKY.shooting.appendChild(s);
+        requestAnimationFrame(() => s.classList.add("go"));
+        setTimeout(() => s.remove(), 1600);
+        scheduleShootingStar(true);
+      }, 14000 + Math.random() * 22000);
+    }
+
+    // ----- Clouds -----
+    function cloudSVG(rand, wisp) {
+      const base = 182, x0 = 40, x1 = 360, n = 6 + Math.floor(rand() * 3), puffs = [];
+      for (let i = 0; i < n; i++) {
+        const t = (i + .5) / n, r = (26 + 50 * Math.sin(Math.PI * t)) * (.78 + rand() * .4);
+        puffs.push([x0 + (x1 - x0) * t + (rand() - .5) * 18, base - r * .62 - rand() * 8, r]);
+      }
+      const circles = (dx, dy, k) => puffs.map(([x, y, r]) => `<circle cx="${r2(x + dx * r)}" cy="${r2(y + dy * r)}" r="${r2(r * k)}"/>`).join("");
+      return `<svg viewBox="0 0 400 200"${wisp ? ' style="transform:scaleY(.45);opacity:.55"' : ""}><g clip-path="url(#cloudClip)">` +
+        `<g class="cl-soft">${circles(0, 0, 1.1)}<rect x="${x0 - 8}" y="${base - 30}" width="${x1 - x0 + 16}" height="36" rx="18"/></g>` +
+        `<g class="cl-base">${circles(0, 0, 1)}<rect x="${x0}" y="${base - 26}" width="${x1 - x0}" height="32" rx="16"/></g>` +
+        `<g class="cl-hl">${circles(-.1, -.2, .72)}</g></g></svg>`;
+    }
+
+    function setClouds(cover, wind) {
+      const windFactor = clampN(1 + wind / 18, 1, 2.6);
+      const key = `${cover}:${Math.round(windFactor * 4)}`;
+      if (key === skyState.clouds) return;
+      skyState.clouds = key;
+      const spec = CLOUD_COVER[cover], html = [];
+      for (const layer of ["far", "mid", "near"]) {
+        const L = CLOUD_LAYERS[layer], count = spec[layer];
+        for (let i = 0; i < count; i++) {
+          const low = spec.low && layer === "near";
+          const w = low ? between([40, 52]) : between(L.w);
+          const top = low ? between([6, 34]) : between(cover >= 3 ? L.ceiling : L.top);
+          const dur = between(L.dur) / windFactor;
+          const delay = -dur * ((i + Math.random() * .7) / count);   // spread clouds evenly across the sky
+          html.push(`<div class="sky-cloud" style="width:${r2(w)}vw;top:${r2(top)}vh;opacity:${L.op};animation-duration:${r2(dur)}s;animation-delay:${r2(delay)}s">${cloudSVG(Math.random, spec.wisp)}</div>`);
         }
-        els.precipLayer.appendChild(particle);
+      }
+      els.clouds.innerHTML = html.join("");
+      SKY.deck.style.opacity = spec.deck;
+    }
+
+    function setCloudPalette(name) {
+      if (name === skyState.palette) return;
+      skyState.palette = name;
+      const [hi, lo, hl, deck] = CLOUD_PALETTES[name] || CLOUD_PALETTES["gray-day"];
+      const root = document.documentElement.style;
+      root.setProperty("--cloud-hi", hi);
+      root.setProperty("--cloud-lo", lo);
+      root.setProperty("--cloud-hl", hl);
+      root.setProperty("--cloud-deck", deck);
+    }
+
+    // ----- Fog -----
+    function setFog(level, rgb) {
+      document.documentElement.style.setProperty("--fog-rgb", rgb);
+      const key = level ? "on" : "off";
+      if (key !== skyState.fog) {
+        skyState.fog = key;
+        if (level) {
+          const banks = [[18, 34], [32, 38], [46, 40], [60, 42], [74, 44]].map(([top, h], i) =>
+            `<div class="fog-bank" style="top:${top}%;height:${h}%;animation-duration:${r2(26 + i * 7 + Math.random() * 6)}s;animation-delay:${r2(-Math.random() * 20)}s"></div>`).join("");
+          SKY.fog.innerHTML = banks + '<div class="fog-floor"></div>';
+        } else {
+          SKY.fog.innerHTML = "";
+        }
+      }
+      SKY.fog.style.opacity = level;
+    }
+
+    // ----- Rain, snow, sleet, hail -----
+    function addDrops(tilt, n, size) {
+      for (let i = 0; i < n; i++) {
+        const depth = Math.random(), d = document.createElement("div");
+        const dur = size.dur[0] - depth * (size.dur[0] - size.dur[1]);
+        d.className = "drop" + (size.icy ? " icy" : "");
+        d.style.left = r2(Math.random() * 100) + "%";
+        d.style.width = r2(size.w[0] + depth * (size.w[1] - size.w[0])) + "px";
+        d.style.height = Math.round(size.h[0] + depth * (size.h[1] - size.h[0])) + "px";
+        d.style.opacity = r2(size.op[0] + depth * (size.op[1] - size.op[0]));
+        d.style.animationDuration = r2(dur) + "s";
+        d.style.animationDelay = r2(-Math.random() * dur) + "s";
+        tilt.appendChild(d);
+      }
+    }
+    function addPellets(tilt, n, px, durRange) {
+      for (let i = 0; i < n; i++) {
+        const d = document.createElement("div"), size = r2(between(px)), dur = between(durRange);
+        d.className = "pellet";
+        d.style.left = r2(Math.random() * 100) + "%";
+        d.style.width = d.style.height = size + "px";
+        d.style.opacity = r2(.55 + Math.random() * .45);
+        d.style.animationDuration = r2(dur) + "s";
+        d.style.animationDelay = r2(-Math.random() * dur) + "s";
+        tilt.appendChild(d);
+      }
+    }
+    function addFlakes(tilt, n, size) {
+      for (let i = 0; i < n; i++) {
+        const depth = Math.random(), fall = document.createElement("div"), flake = document.createElement("div");
+        const px = Math.round(size.px[0] + depth * (size.px[1] - size.px[0]));
+        const dur = size.dur[0] - depth * (size.dur[0] - size.dur[1]);
+        fall.className = "flake-fall";
+        fall.style.left = r2(Math.random() * 100) + "%";
+        fall.style.animationDuration = r2(dur) + "s";
+        fall.style.animationDelay = r2(-Math.random() * dur) + "s";
+        flake.className = "flake";
+        flake.style.width = flake.style.height = px + "px";
+        flake.style.opacity = r2(.5 + depth * .5);
+        flake.style.setProperty("--sway", Math.round(size.sway[0] + depth * (size.sway[1] - size.sway[0])) + "px");
+        flake.style.animationDuration = r2(2.5 + Math.random() * 3) + "s";
+        flake.style.animationDelay = r2(-Math.random() * 5) + "s";
+        fall.appendChild(flake);
+        tilt.appendChild(fall);
+      }
+    }
+    function addSheets(layer, count, white) {
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement("div"), dur = 5 + Math.random() * 3;
+        s.className = "rain-sheet" + (white ? " white" : "");
+        s.style.animationDuration = r2(dur) + "s";
+        s.style.animationDelay = r2(-dur * i / count) + "s";
+        layer.appendChild(s);
       }
     }
 
-    function getDayProgress(now, sunrise, sunset) {
-      const start = sunrise.getTime();
-      const end = sunset.getTime();
-      const current = now.getTime();
-      return Math.min(1, Math.max(0, (current - start) / (end - start)));
+    const RAIN = {
+      drizzle: { w: [1, 1.7], h: [10, 22], op: [.34, .66], dur: [2.1, 1.3] },
+      rain: { w: [1, 2.4], h: [26, 80], op: [.25, .75], dur: [1.1, .6] },
+      heavy: { w: [1.2, 2.8], h: [50, 110], op: [.3, .8], dur: [.75, .42] },
+      icy: { w: [1, 2.2], h: [20, 60], op: [.35, .85], dur: [1.1, .65], icy: true }
+    };
+    function setPrecipitation(spec, wind) {
+      const key = spec ? spec.join(":") : "none";
+      const layer = els.precipLayer;
+      if (key !== skyState.precip) {
+        skyState.precip = key;
+        layer.innerHTML = "";
+        if (spec && !REDUCED_MOTION) {
+          const [type, n] = spec;
+          const tilt = document.createElement("div");
+          tilt.className = "precip-tilt";
+          layer.appendChild(tilt);
+          if (type === "drizzle") addDrops(tilt, n, RAIN.drizzle);
+          if (type === "freezingDrizzle") { addDrops(tilt, n, { ...RAIN.drizzle, icy: true }); addPellets(tilt, Math.round(n * .2), [2.5, 4], [1.2, 1.7]); }
+          if (type === "rain") addDrops(tilt, n, RAIN.rain);
+          if (type === "heavyRain" || type === "stormHail") {
+            addDrops(tilt, n, RAIN.heavy);
+            if (type === "stormHail") addPellets(tilt, Math.round(n * .25), [5, 9], [.6, .9]);
+            addSheets(layer, 2, false);
+            layer.insertAdjacentHTML("beforeend", '<div class="ground-mist"></div>');
+          }
+          if (type === "freezingRain") { addDrops(tilt, n, RAIN.icy); addPellets(tilt, Math.round(n * .45), [3.5, 6], [.9, 1.3]); }
+          if (type === "snow") addFlakes(tilt, n, n < 60 ? { px: [10, 24], dur: [21, 13], sway: [10, 30] } : { px: [6, 20], dur: [17, 9], sway: [8, 32] });
+          if (type === "heavySnow") {
+            addFlakes(tilt, n, { px: [5, 17], dur: [7.5, 4], sway: [18, 48] });
+            addSheets(layer, 2, true);
+            layer.insertAdjacentHTML("beforeend", '<div class="whiteout"></div>');
+          }
+          if (type === "grains") addPellets(tilt, n, [2, 3.5], [3.5, 5.5]);
+        }
+      }
+      const tilt = layer.querySelector(".precip-tilt");
+      if (!tilt || !spec) return;
+      const type = spec[0];
+      // Wind leans the rain and snow.
+      const angle = type === "heavySnow" ? clampN(16 + wind * .5, 16, 32)
+        : type.indexOf("now") > 0 || type === "grains" ? clampN(wind * .35, 2, 14)
+        : type.indexOf("rizzle") > 0 ? clampN(4 + wind * .3, 4, 14)
+        : clampN(6 + wind * .6, 6, 28);
+      tilt.style.transform = `rotate(${r2(angle)}deg)`;
     }
 
-    function getNightProgress(now, sunrise, sunset) {
-      const current = now.getTime();
-      if (current < sunrise.getTime()) return 0.78;
-      if (current > sunset.getTime()) return 0.25;
-      return 0;
+    // ----- Lightning -----
+    function drawBolt() {
+      let x = 110, y = 0, d = `M${x} 0`, mid = null;
+      while (y < 560) {
+        y += 40 + Math.random() * 45;
+        x = clampN(x + (Math.random() - .5) * 70, 20, 200);
+        d += `L${r2(x)} ${r2(Math.min(y, 600))}`;
+        if (!mid && y > 160 && Math.random() < .5) mid = [x, y];
+      }
+      SKY.boltPath.setAttribute("d", d);
+      if (mid) {
+        let [bx, by] = mid, b = `M${r2(bx)} ${r2(by)}`;
+        const dir = Math.random() < .5 ? -1 : 1;
+        for (let i = 0; i < 4; i++) { by += 30 + Math.random() * 30; bx += dir * (15 + Math.random() * 25); b += `L${r2(bx)} ${r2(by)}`; }
+        SKY.boltBranch.setAttribute("d", b);
+      } else {
+        SKY.boltBranch.setAttribute("d", "");
+      }
+    }
+    function strike() {
+      const L = SKY.lightning, x = 10 + Math.random() * 75;
+      L.style.setProperty("--fx", r2(x + 5) + "%");
+      const showBolt = Math.random() < .6;
+      if (showBolt) { drawBolt(); SKY.bolt.style.left = r2(x) + "%"; }
+      SKY.bolt.classList.toggle("show", showBolt);
+      L.classList.remove("strike");
+      void L.offsetWidth;   // restart the flash animation
+      L.classList.add("strike");
+      skyState.strikeTimer = setTimeout(strike, 3500 + Math.random() * 8500);
+    }
+    function setLightning(on) {
+      if (on && !REDUCED_MOTION) {
+        if (!skyState.strikeTimer) skyState.strikeTimer = setTimeout(strike, 1200);
+      } else {
+        clearTimeout(skyState.strikeTimer);
+        skyState.strikeTimer = null;
+        SKY.lightning.classList.remove("strike");
+      }
     }
 
+    // ----- Put it all together for the current weather and time -----
     function updateSky(data) {
-      const now = new Date();
-      const todaySunrise = new Date(data.daily.sunrise[0]);
-      const todaySunset = new Date(data.daily.sunset[0]);
+      const now = Date.now();
+      const code = Number(data.current.weather_code);
+      const scene = SKY_SCENES[code] || SKY_SCENES[3];
       const isDay = data.current.is_day === 1;
-      const code = data.current.weather_code;
-      const cloudy = isCloudyCode(code);
-      const raining = isRainCode(code);
-      const snowing = isSnowCode(code);
+      const rise = Date.parse(data.daily.sunrise[0]), set = Date.parse(data.daily.sunset[0]);
+      const wind = Number(data.current.wind_speed_10m) || 0;
+      const halloween = getHolidayEffect() === "halloween";
 
-      let background;
-      let filter = "brightness(1) saturate(1.08)";
-
+      // Where we are in the day or night (0 → 1), and what part of the day it is.
+      let p, phase;
       if (isDay) {
-        const p = getDayProgress(now, todaySunrise, todaySunset);
-        const earlyLate = Math.abs(p - 0.5) * 2;
-        const sunWarmth = earlyLate > 0.66;
-        background = sunWarmth
-          ? "linear-gradient(180deg, #1b3f78 0%, #e79959 56%, #f6c982 100%)"
-          : "linear-gradient(180deg, #1467b3 0%, #62b8f6 55%, #d6efff 100%)";
-        if (cloudy) filter = "brightness(0.78) saturate(0.82)";
-        if (raining) filter = "brightness(0.56) saturate(0.72)";
-        if (snowing) filter = "brightness(0.86) saturate(0.65)";
+        p = clampN((now - rise) / (set - rise), 0, 1);
+        const edge = Math.min(p, 1 - p);
+        phase = edge < .07 ? (p < .5 ? "dawn" : "dusk") : edge < .17 ? "golden" : "day";
+      } else {
+        let start, end;
+        if (now < rise) { start = set - 86400000; end = rise; }
+        else { start = set; end = Date.parse(data.daily.sunrise[1] || "") || set + 15 * 3600000; }
+        p = clampN((now - start) / (end - start), 0, 1);
+        phase = Math.min(now - start, end - now) < 50 * 60000 ? "twilight" : "night";
+      }
+      const night = !isDay;
+      const warm = phase === "dawn" || phase === "dusk" || phase === "golden";
 
-        const x = 9 + p * 82;
-        const y = 76 - Math.sin(p * Math.PI) * 56;
-        els.sun.style.left = x + "%";
-        els.sun.style.top = y + "%";
-        els.sun.style.opacity = raining ? 0.44 : cloudy ? 0.62 : 1;
+      const base = halloween ? (isDay ? SKY_BASE.halloweenDay : SKY_BASE.halloweenNight) : SKY_BASE[phase];
+      if (base !== skyState.base) { skyState.base = base; SKY.base.style.background = base; }
+
+      const veil = scene.veil ? SKY_VEILS[night ? "night" : "day"][scene.veil] : null;
+      const veilBg = veil ? `linear-gradient(180deg, ${veil[0]} 0%, ${veil[1]} 100%)` : "";
+      if (veilBg !== skyState.veil) { skyState.veil = veilBg; if (veilBg) SKY.veil.style.background = veilBg; }
+      SKY.veil.style.opacity = veil ? r2(veil[2] * (warm ? .8 : 1) * (halloween ? .6 : 1)) : 0;
+
+      // Sun by day, moon by night, both following an arc across the sky.
+      const x = 8 + p * 84, y = 80 - Math.sin(p * Math.PI) * 60;
+      const glow = { bright: 1, soft: .55, dim: .3, hidden: .06 }[scene.sun];
+      if (isDay) {
+        els.sun.style.left = r2(x) + "%";
+        els.sun.style.top = r2(y) + "%";
+        els.sun.style.opacity = glow;
+        els.sun.classList.toggle("warm", phase === "dawn" || phase === "dusk");
+        els.sun.classList.toggle("soft", scene.sun !== "bright");
+        els.sun.querySelector(".sun-rays").style.opacity = scene.sun === "bright" ? [1, .85, .5][scene.cover] : 0;
         els.moon.style.opacity = 0;
       } else {
-        const p = getNightProgress(now, todaySunrise, todaySunset);
-        background = "linear-gradient(180deg, #050817 0%, #0e1e3e 60%, #182849 100%)";
-        if (cloudy) filter = "brightness(0.72) saturate(0.8)";
-        if (raining) filter = "brightness(0.45) saturate(0.7)";
-        if (snowing) filter = "brightness(0.68) saturate(0.65)";
-
-        const x = 9 + p * 82;
-        const y = 78 - Math.sin(p * Math.PI) * 50;
-        els.moon.style.left = x + "%";
-        els.moon.style.top = y + "%";
-        els.moon.style.opacity = raining ? 0.46 : cloudy ? 0.66 : 0.96;
+        els.moon.style.left = r2(x) + "%";
+        els.moon.style.top = r2(y) + "%";
+        els.moon.style.opacity = { bright: 1, soft: .42, dim: .22, hidden: .05 }[scene.sun];
         els.sun.style.opacity = 0;
       }
+      updateMoonPhase();
 
-      if (getHolidayEffect() === "halloween") {
-        background = isDay
-          ? "linear-gradient(180deg,#1a0c2b 0%,#261229 60%,#2b170e 100%)"
-          : "linear-gradient(180deg,#06040d 0%,#160b25 60%,#100a18 100%)";
-      }
-      els.sky.style.background = background;
-      els.sky.style.filter = filter;
-      els.clouds.style.opacity = cloudy || raining || snowing ? 0.68 : 0.30;
+      const starLevel = night && scene.cover <= 2 && !scene.precip ? [1, .9, .6][scene.cover] * (phase === "twilight" ? .45 : 1) : 0;
+      SKY.stars.style.opacity = starLevel;
+      // Occasional shooting star on clear nights (the board redraws the sky every second, so only start it once).
+      if (starLevel >= .9) { if (!skyState.shootTimer) scheduleShootingStar(true); }
+      else scheduleShootingStar(false);
 
-      if (raining) setPrecipitation("rain", code >= 63 ? 110 : 70);
-      else if (snowing) setPrecipitation("snow");
-      else setPrecipitation(null);
+      const timeKey = night ? "night" : warm ? "warm" : "day";
+      setCloudPalette(halloween ? "halloween" : CLOUD_PALETTES[`${scene.tone}-${timeKey}`] ? `${scene.tone}-${timeKey}` : `gray-${timeKey}`);
+      setClouds(scene.cover, wind);
+
+      setFog(scene.fog || 0, night ? "120, 132, 150" : warm ? "240, 214, 200" : "226, 231, 236");
+      SKY.frost.style.opacity = scene.frost ? 1 : 0;
+      setPrecipitation(scene.precip || null, wind);
+      setLightning(!!scene.lightning);
     }
 
     function isDayAt(date, data) {
@@ -1021,16 +1356,52 @@
       if (holiday === "valentine") html += '<div class="holiday-badge" style="position:absolute; right:4px; top:10px; font-size:44px; filter:drop-shadow(0 8px 12px rgba(0,0,0,.35));">❤️</div>';
       if (holiday === "stpatricks") html += '<div class="holiday-badge" style="position:absolute; right:2px; top:12px; font-size:46px; filter:drop-shadow(0 8px 12px rgba(0,0,0,.35));">☘️</div>';
       if (holiday === "thanksgiving") html += '<div class="holiday-badge" style="position:absolute; right:0; top:10px; font-size:48px; filter:drop-shadow(0 8px 12px rgba(0,0,0,.35));">🦃</div>';
-      if (holiday === "christmas") html += '<div class="holiday-badge" style="position:absolute; right:0; top:6px; font-size:48px; filter:drop-shadow(0 8px 12px rgba(0,0,0,.35));">🎄</div>'; 
       els.weatherVisual.innerHTML = html;
     }
 
-    function buildSummary(condition, daily) {
-      const high = round(daily.temperature_2m_max[0]);
-      const rain = round(daily.precipitation_probability_max[0] ?? 0);
-      if (rain >= 70) return `${condition} now • Precipitation likely • High ${high}°`;
-      if (rain >= 35) return `${condition} now • Chance of precipitation • High ${high}°`;
-      return `${condition} now • High ${high}° today`;
+    // First hourly forecast period that hasn't ended yet.
+    function currentHourIndex(data) {
+      const now = Date.now();
+      return Math.max(0, data.hourly.time.findIndex(t => Date.parse(t) + 3600000 > now));
+    }
+
+    function precipKind(code) {
+      code = Number(code);
+      if (code >= 95) return "Storms";
+      if (isSnowCode(code)) return "Snow";
+      if (isRainCode(code)) return "Rain";
+      return null;
+    }
+
+    // One plain-English line for the "Coming up" row. It answers "anything in the next couple hours?" first,
+    // then looks out 12 hours. An hour counts as wet when it calls for rain/snow at 40% or more.
+    function buildOutlook(data) {
+      const h = data.hourly, s = currentHourIndex(data);
+      const wet = i => precipKind(h.weather_code[i]) && Number(h.precipitation_probability[i]) >= 40;
+      for (let i = s; i < Math.min(s + 12, h.time.length); i++) {
+        if (!wet(i)) continue;
+        const kind = precipKind(h.weather_code[i]);
+        let j = i;
+        while (j + 1 < h.time.length && wet(j + 1)) j++;
+        const until = formatHour(new Date(Date.parse(h.time[j]) + 3600000));
+        const chance = Math.max(...h.precipitation_probability.slice(i, j + 1).map(Number));
+        if (i === s) return { kind, soon: true, now: true, text: `${kind} now • Until about ${until}` };
+        if (i - s <= 3) return { kind, soon: true, now: false, text: `${kind} starting around ${formatHour(new Date(h.time[i]))} • ${chance}% chance` };
+        return { kind, soon: false, now: false, text: `Dry the next few hours, then ${kind.toLowerCase()} ${formatHour(new Date(h.time[i]))}–${until}` };
+      }
+      const low = round(Math.min(...h.temperature_2m.slice(s, s + 12)));
+      return { kind: null, soon: false, now: false, text: `Dry for the next 12 hours • Down to ${low}°` };
+    }
+
+    // Switch the bottom row between "Coming up" and "Next 3 hours" every 7 seconds.
+    let outlookShowing = 0;
+    function rotateOutlook() {
+      const slides = els.outlook.querySelectorAll(".outlook-slide");
+      const next = els.hourlyRow.childElementCount ? (outlookShowing + 1) % slides.length : 0;
+      if (next === outlookShowing) return;
+      slides[outlookShowing].classList.remove("on");
+      slides[next].classList.add("on");
+      outlookShowing = next;
     }
 
     function getHolidayEffect() {
@@ -1039,18 +1410,279 @@
       const month = Number(parts.find(p => p.type === "month").value);
       const day = Number(parts.find(p => p.type === "day").value);
       if (THEME_OVERRIDE === "halloween") return "halloween";
+      if (THEME_OVERRIDE === "christmas") return "christmas";
       if (month === 1 && day === 1) return "newyear";
       if (month === 2 && day === 14) return "valentine";
       if (month === 3 && day === 17) return "stpatricks";
       if (month === 7 && day === 4) return "fireworks";
       if (THEME_OVERRIDE === "halloween" || (month === 10 && THEME_OVERRIDE !== "normal")) return "halloween";
       if (month === 11 && day >= 22 && day <= 28) return "thanksgiving";
-      if (month === 12 && day === 24 || month === 12 && day === 25) return "christmas";
+      if (THEME_OVERRIDE === "christmas" || (month === 12 && day <= 26 && THEME_OVERRIDE !== "normal")) return "christmas";
       return null;
     }
 
+    // ---------- Christmas: "Santa's Night" (Dec 1–26, or ?theme=christmas) ----------
+    // Santa's sleigh flies across the header, North Star, snowy town along the bottom with Grumpy's in the middle,
+    // snow on the panels, "Merry Christmas from Grumpy's" trading places with the town name, and a countdown.
+    // Everything lives outside the forecast text, so storm mode, radar and alerts work the same.
+    const xmas = { on: false, timers: [], observer: null, town: "" };
+
+    function buildChristmasDecor() {
+      const ink = "#5a3a1f";
+      const reindeer = (x, lead) => `<g transform="translate(${x} 0)">
+          <g class="xc-legs" stroke="${ink}" stroke-width="5" stroke-linecap="round" fill="none" style="animation-delay:${(-x / 400).toFixed(2)}s">
+            <path d="M17 6l15 7l6 -3"/><path d="M12 7l11 13"/><path d="M-19 6l-15 6l-5 6"/><path d="M-15 8l-9 13"/></g>
+          <ellipse cx="0" cy="0" rx="27" ry="12" fill="#8a5a2d"/><ellipse cx="0" cy="5" rx="20" ry="5" fill="#c49a6c"/>
+          <path d="M15 -7L27 -27L36 -23L25 -1Z" fill="#8a5a2d"/>
+          <ellipse cx="39" cy="-25" rx="10" ry="6" transform="rotate(18 39 -25)" fill="#8a5a2d"/><circle cx="40" cy="-28" r="1.6" fill="#1a1008"/>
+          <path d="M30 -29l-7 -15m3 7l-8 -2m4 -6l-3 -5M34 -30l3 -15m-1 7l7 -5" stroke="#e2cfa4" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M-26 -4l-7 -5" stroke="#f4ede0" stroke-width="5" stroke-linecap="round"/>
+          <path d="M14 -6l12 -2" stroke="#c8202f" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="-6" r="3" fill="#f2c14e"/>
+          ${lead ? `<circle class="xc-nose" cx="49" cy="-22" r="12" fill="#ff3b3b" filter="url(#xcGlow)"/><circle cx="49" cy="-22" r="4.5" fill="#ff5252"/>` : `<circle cx="49" cy="-22" r="3" fill="#2a1a0c"/>`}
+        </g>`;
+      const sleigh = `<g>
+          <ellipse cx="22" cy="-34" rx="20" ry="17" fill="#8a6a3a"/><path d="M14 -50l8 6l8 -6" stroke="#5e4522" stroke-width="3" fill="none"/>
+          <ellipse cx="62" cy="-34" rx="17" ry="19" fill="#d22a36"/>
+          <circle cx="72" cy="-50" r="8" fill="#f2c9a8"/>
+          <path d="M64 -44c2 14 12 18 18 8c0 -6 -2 -10 -4 -12c-4 4 -10 4 -14 4z" fill="#ffffff"/>
+          <path d="M62 -55L82 -55L60 -74Z" fill="#d22a36"/><rect x="61" y="-58" width="23" height="6" rx="3" fill="#ffffff"/><circle cx="59" cy="-74" r="4.5" fill="#ffffff"/>
+          <path d="M74 -36L100 -26" stroke="#d22a36" stroke-width="7" stroke-linecap="round"/><circle cx="101" cy="-26" r="4" fill="#3a2a1a"/>
+          <path d="M0 -24C8 -42 36 -36 48 -24L94 -24C104 -24 108 -34 110 -44L118 -42C120 -16 108 0 88 0L12 0C-4 0 -8 -14 0 -24Z" fill="#c8202f" stroke="#f2c14e" stroke-width="3"/>
+          <path d="M8 -12H100" stroke="#f2c14e" stroke-width="2.5" opacity=".9"/>
+          <path d="M-8 14L102 14C116 14 122 6 120 -2" stroke="#f2c14e" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M18 0v14M80 0v14" stroke="#f2c14e" stroke-width="4"/>
+          <path d="M101 -26Q300 -14 470 -6" stroke="#f2c14e" stroke-width="1.8" fill="none" opacity=".9"/>
+        </g>`;
+      let sparks = "";
+      for (let i = 0; i < 22; i++) {
+        const x = -20 - i * 22 - (i % 3) * 6, y = 6 + Math.sin(i * 1.3) * 10 + i * 2.4, r = Math.max(1.6, 4.4 - i * .13);
+        sparks += `<circle class="xc-spark" cx="${x}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#ffe7a3" opacity="${(1 - i / 24).toFixed(2)}" style="animation-delay:${(-i * .23).toFixed(2)}s"/>`;
+      }
+      const fly = `<div class="xc-fly"><svg width="1100" height="140" viewBox="-480 -90 1100 140">
+          <defs><filter id="xcGlow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+          <g transform="rotate(-4)"><g class="xc-bob">${sparks}${sleigh}${reindeer(190)}${reindeer(275)}${reindeer(360)}${reindeer(445, true)}</g></g></svg></div>`;
+
+      let rnd = 9; const rand = () => (rnd = rnd * 16807 % 2147483647) / 2147483647;
+
+      // North Star with a few small gold stars around it (the open space between the title and the clock).
+      const starPath = (r, k) => `M0 ${-r}L${r * k} ${-r * k}L${r} 0L${r * k} ${r * k}L0 ${r}L${-r * k} ${r * k}L${-r} 0L${-r * k} ${-r * k}Z`;
+      const northStar = `<svg class="xc-star" style="left:1418px;top:14px" width="130" height="130" viewBox="-65 -65 130 130">
+          <defs><radialGradient id="xcStarGlow"><stop offset="0" stop-color="#fff6d6" stop-opacity=".9"/><stop offset=".35" stop-color="#ffe08a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd25e" stop-opacity="0"/></radialGradient></defs>
+          <circle r="60" fill="url(#xcStarGlow)"/>
+          <path d="${starPath(30, .14)}" transform="rotate(45) scale(.62)" fill="#ffe7a6"/>
+          <path d="${starPath(58, .12)}" fill="#fff3cf"/><circle r="6" fill="#ffffff"/></svg>`;
+      let small = "";
+      [[760, 132, 9], [880, 40, 7], [1060, 150, 8], [1230, 30, 10], [1330, 140, 7], [1560, 150, 8]].forEach(([x, y, r], i) => {
+        small += `<svg class="xc-star" style="left:${x - r * 2}px;top:${y - r * 2}px;animation-duration:${(2.2 + i * .45).toFixed(2)}s;animation-delay:${(-i * .7).toFixed(1)}s" width="${r * 4}" height="${r * 4}" viewBox="${-r * 2} ${-r * 2} ${r * 4} ${r * 4}">
+          <path d="${starPath(r * 1.8, .16)}" fill="#ffe7a6"/></svg>`;
+      });
+
+      // Snowy little town along the bottom: houses with warm windows, chimneys, wreaths on some doors, snowy pines.
+      const B = 166, wall = ["#2b3954", "#33415e", "#283449", "#3a4866"];
+      // Grumpy's on Main: two stories, sage siding, peach trim and cornice, stone front, hanging sign, patio fence,
+      // red and green string lights, wreath on the door, snow on the roof.
+      const grumpys = (ox, base, k) => {
+        const sage = "#6c7a5c", sageD = "#5c6a4e", trim = "#e6c49a", stone = "#c3a57c";
+        let g = `<defs><pattern id="xcStone" width="24" height="8" patternUnits="userSpaceOnUse">
+            <rect width="24" height="8" fill="${stone}"/><rect x="0" y="0" width="13" height="3.6" fill="#d2b78f"/><rect x="14" y="0" width="10" height="3.6" fill="#b89a70"/>
+            <rect x="-5" y="4.4" width="11" height="3.6" fill="#ad8f66"/><rect x="7" y="4.4" width="17" height="3.6" fill="#cdb089"/></pattern></defs>`;
+        // side porch on stilts
+        g += `<g><rect x="-50" y="-128" width="50" height="46" fill="${sageD}"/><rect x="-50" y="-84" width="50" height="4" fill="${trim}"/>`;
+        for (let i = 0; i < 4; i++) g += `<rect class="xc-win" style="animation-delay:-${i}s" x="${-46 + i * 11.5}" y="-122" width="8.5" height="17" fill="#ffcf6e" stroke="${trim}" stroke-width="1.6"/>`;
+        g += `<rect x="-53" y="-132" width="56" height="5" fill="${trim}"/>`;
+        for (const px of [-48, -32, -16]) g += `<rect x="${px}" y="-80" width="5" height="80" fill="#4f5b43"/>`;
+        g += `<path d="M-44 -2L-20 -72" stroke="#3f4936" stroke-width="3"/></g>`;
+        // upper floor
+        g += `<rect x="0" y="-130" width="250" height="44" fill="${sage}"/>`;
+        for (let y = -126; y < -88; y += 6) g += `<path d="M0 ${y}H250" stroke="${sageD}" stroke-width=".8" opacity=".7"/>`;
+        for (let i = 0; i < 5; i++) {
+          const wx = 22 + i * 47;
+          g += `<rect x="${wx - 2}" y="-125" width="17" height="27" fill="${trim}"/><rect class="xc-win" style="animation-delay:-${i * 1.3}s" x="${wx}" y="-123" width="13" height="23" fill="${i === 2 ? "#3a4560" : "#ffd27a"}"/>
+            <path d="M${wx} -111.5H${wx + 13}" stroke="${trim}" stroke-width="1.4"/><path d="M${wx - 3} -97.5H${wx + 16}" stroke="#f4f8ff" stroke-width="2.5" stroke-linecap="round"/>`;
+        }
+        // trim, board-and-batten band, trim
+        g += `<rect x="0" y="-88" width="250" height="4" fill="${trim}"/><rect x="0" y="-84" width="250" height="18" fill="${sage}"/>`;
+        for (let bx = 6; bx < 250; bx += 10) g += `<path d="M${bx} -84V-66" stroke="${sageD}" stroke-width="1.6"/>`;
+        g += `<rect x="0" y="-66" width="250" height="4" fill="${trim}"/>`;
+        // stone storefront
+        g += `<rect x="0" y="-62" width="250" height="62" fill="url(#xcStone)"/>`;
+        // left window with OPEN sign + red banner
+        g += `<rect x="12" y="-52" width="54" height="30" fill="#1c1c1f"/><rect x="15" y="-49" width="48" height="24" fill="#2b3346"/>
+          <rect x="15" y="-49" width="48" height="24" fill="#ffcf6e" opacity=".18"/>
+          <text class="xc-neon" x="39" y="-33" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="10" fill="#ff5a6e" stroke="#ff2d4a" stroke-width=".4" style="filter:drop-shadow(0 0 3px #ff2d4a)">OPEN</text>
+          <rect x="10" y="-19" width="58" height="12" fill="#d33a2c"/><rect x="26" y="-17.5" width="40" height="9" fill="#ffffff"/>
+          <text x="46" y="-10.6" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="6.6" fill="#d33a2c">GRUMPY'S</text>`;
+        // green door with a wreath
+        g += `<rect x="72" y="-46" width="24" height="46" fill="#a58a63"/><rect x="75" y="-42" width="18" height="42" fill="#4f5f48"/><rect x="78" y="-38" width="12" height="13" fill="#2b3346"/>
+          <circle cx="84" cy="-31" r="6.5" fill="none" stroke="#2f7d3f" stroke-width="3.6"/><path d="M81 -25l3 -2l3 2" stroke="#e0313c" stroke-width="2" fill="none"/><circle cx="84" cy="-26" r="1.6" fill="#e0313c"/>`;
+        // middle and right windows
+        for (const [wx, ww] of [[106, 40], [170, 30], [212, 30]]) g += `<rect x="${wx}" y="-52" width="${ww}" height="32" fill="#1c1c1f"/><rect class="xc-win" x="${wx + 3}" y="-49" width="${ww - 6}" height="26" fill="#ffcf6e" opacity=".85"/>`;
+        // patio fence with snow on the rail
+        let bars = "";
+        for (let bx = 104; bx <= 250; bx += 5) bars += `M${bx} -22V0`;
+        g += `<path d="${bars}" stroke="#141414" stroke-width="1.4"/><path d="M102 -22H252M102 -3H252" stroke="#141414" stroke-width="2"/>
+          <path d="M102 -23.5H252" stroke="#f4f8ff" stroke-width="2.6" stroke-linecap="round"/>
+          <rect x="138" y="-62" width="3" height="62" fill="#141414"/><rect x="244" y="-62" width="3" height="62" fill="#141414"/>`;
+        // red/green/gold string lights from the building to the patio posts
+        const strands = [[[60, -64], [139, -62], 10], [[139, -62], [246, -62], 12], [[96, -64], [139, -62], 4]];
+        const cols = ["#ff3b3b", "#3fd16b", "#ffcf4a"];
+        let bulbs = "", wires = "", bi = 0;
+        for (const [[x1, y1], [x2, y2], sag] of strands) {
+          const mx = (x1 + x2) / 2, my = Math.max(y1, y2) + sag * 1.2;
+          wires += `<path d="M${x1} ${y1}Q${mx} ${my + sag} ${x2} ${y2}" stroke="#1b1b1b" stroke-width=".9" fill="none"/>`;
+          const nb = Math.round((x2 - x1) / 9);
+          for (let i = 1; i < nb; i++) {
+            const t = i / nb, u = 1 - t, bx = u * u * x1 + 2 * u * t * mx + t * t * x2, by = u * u * y1 + 2 * u * t * (my + sag) + t * t * y2;
+            bulbs += `<circle class="xc-bulb" style="animation-delay:-${(bi * .37).toFixed(2)}s" cx="${bx.toFixed(1)}" cy="${(by + 2.4).toFixed(1)}" r="2.3" fill="${cols[bi++ % 3]}"/>`;
+          }
+        }
+        g += wires + `<g style="filter:drop-shadow(0 0 2.5px rgba(255,220,150,.9))">${bulbs}</g>`;
+        // hanging "Grumpy's" sign on its bracket
+        g += `<path d="M118 -92V-110H152" stroke="#141414" stroke-width="2.2" fill="none"/><path d="M124 -110v4M146 -110v4" stroke="#141414" stroke-width="1.2"/>
+          <rect x="110" y="-106" width="52" height="30" rx="5" fill="#0d0d0d" stroke="#c9c9c9" stroke-width="1.6"/>
+          <text x="136" y="-89" text-anchor="middle" textLength="42" lengthAdjust="spacingAndGlyphs" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="12.5" fill="#ffffff">Grumpy's</text>
+          <path d="M117 -82.5H155" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="7 2.5"/>`;
+        // cornice with snow on top
+        g += `<rect x="-4" y="-136" width="258" height="7" fill="${trim}"/><rect x="-7" y="-142" width="264" height="6" fill="#efd4ac"/>
+          <path d="M-9 -141C0 -150 16 -147 30 -146C50 -152 70 -146 92 -148C116 -153 140 -146 160 -148C186 -152 210 -146 232 -148C246 -150 256 -147 259 -141Z" fill="#f6faff"/>
+          <path d="M-55 -131C-46 -138 -30 -136 -20 -136C-10 -139 0 -136 4 -131Z" fill="#f6faff"/>`;
+        return `<g transform="translate(${ox} ${base}) scale(${k})">${g}</g>`;
+      };
+      let town = "", x = -30, n = 0;
+      const house = (x, w, wh, rh, opts = {}) => {
+        const top = B - wh, apex = top - rh, c = wall[n % wall.length];
+        let g = `<rect x="${x}" y="${top}" width="${w}" height="${wh}" fill="${c}"/>`;
+        if (opts.chimney) {
+          const cx = x + w * .68, cy = top - rh * .55;
+          g += `<rect x="${cx}" y="${cy - 12}" width="12" height="${16 + rh * .2}" fill="#8a3a2c"/><rect x="${cx - 2}" y="${cy - 15}" width="16" height="5" rx="2.5" fill="#f4f8ff"/>`;
+        }
+        g += `<path d="M${x - 7} ${top + 2}L${x + w / 2} ${apex}L${x + w + 7} ${top + 2}Z" fill="#141c2a"/>`;
+        g += `<path d="M${x - 7} ${top + 1}L${x + w / 2} ${apex}L${x + w + 7} ${top + 1}" stroke="#f4f8ff" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
+        const wins = Math.max(1, Math.floor(w / 38));
+        for (let k = 0; k < wins; k++) {
+          const wx = x + (w / wins) * (k + .5) - 8, lit = rand() > .2;
+          if (opts.door && k === wins - 1) {
+            g += `<rect x="${wx - 1}" y="${B - 22}" width="16" height="22" rx="2" fill="#5a2a1a"/><circle cx="${wx + 7}" cy="${B - 15}" r="5" fill="none" stroke="#2f7d3f" stroke-width="3.5"/><circle cx="${wx + 7}" cy="${B - 11}" r="1.8" fill="#e0313c"/>`;
+          } else {
+            g += `<rect class="${lit ? "xc-win" : ""}" style="animation-delay:${(-rand() * 5).toFixed(1)}s" x="${wx}" y="${top + 8}" width="13" height="13" rx="2" fill="${lit ? "#ffcf6e" : "#2c3850"}"/>`;
+            if (lit) g += `<path d="M${wx + 6.5} ${top + 8}v13M${wx} ${top + 14.5}h13" stroke="${c}" stroke-width="1.6"/>`;
+          }
+        }
+        n++;
+        return g;
+      };
+      const pine = (x, h) => {
+        const w = h * .62;
+        return `<path d="M${x + w / 2} ${B - h}L${x + w} ${B - h * .38}H${x + w * .78}L${x + w * 1.08} ${B}H${x - w * .08}L${x + w * .22} ${B - h * .38}H${x}Z" fill="#21402f"/>
+          <path d="M${x + w / 2} ${B - h}L${x + w * .7} ${B - h * .66}L${x + w * .5} ${B - h * .72}L${x + w * .3} ${B - h * .66}Z" fill="#eef5ff"/>
+          <path d="M${x + w * .02} ${B - h * .38}H${x + w * .98}" stroke="#eef5ff" stroke-width="5" stroke-linecap="round"/>`;
+      };
+      const GX = 858, GW = 206;   // Grumpy's sits in the middle of town
+      while (x < 1950) {
+        if (x + 100 > GX && x < GX + GW) { if (GX - x > 24) town += pine(x + 4, 46); x = GX + GW + 14; continue; }
+        if (rand() < .3) { const h = 34 + rand() * 18; town += pine(x, h); x += h * .62 + 10; continue; }
+        const w = 72 + Math.round(rand() * 60), wh = 28 + Math.round(rand() * 14), rh = 16 + Math.round(rand() * 10);
+        town += house(x, w, wh, rh, { chimney: rand() < .45, door: rand() < .3 });
+        x += w + 18 + Math.round(rand() * 16);
+      }
+      let ground = `M0 ${B - 4}`;
+      for (let gx = 0; gx <= 1920; gx += 120) ground += `Q${gx + 60} ${B - 12 - rand() * 6} ${gx + 120} ${B - 3 - rand() * 4}`;
+      ground += `V180H0Z`;
+      const village = `<svg class="xc-village" viewBox="0 0 1920 180">${town}${grumpys(GX + 35, B, .66)}<path d="${ground}" fill="#eef4fb"/></svg>`;
+
+      const decor = document.createElement("div");
+      decor.className = "xc-decor";
+      decor.setAttribute("aria-hidden", "true");
+      decor.innerHTML = northStar + small + fly + village;
+      return decor;
+    }
+
+    function christmasCapSvg(w) {
+      const lumps = Math.max(4, Math.round(w / 55));
+      let d = "M0 18", step = 400 / lumps;
+      for (let i = 0; i < lumps; i++) d += `Q${(i + .5) * step} ${2 + Math.random() * 6} ${(i + 1) * step} ${12 + Math.random() * 5}`;
+      d += "L400 18";
+      for (let i = lumps; i > 0; i--) {
+        const px = (i - .5) * step;
+        if (Math.random() < .35) d += `L${px + 7} 18Q${px} ${25 + Math.random() * 3} ${px - 7} 18`;
+      }
+      return `<svg viewBox="0 0 400 28" preserveAspectRatio="none"><path d="${d}Z"/></svg>`;
+    }
+
+    function addChristmasCaps() {
+      document.querySelectorAll(".now-card, .day-tile").forEach(el => {
+        if (!el.querySelector(":scope > .xc-cap")) el.insertAdjacentHTML("beforeend", `<div class="xc-cap">${christmasCapSvg(el.offsetWidth || 300)}</div>`);
+      });
+    }
+
+    function christmasCountdownLabel() {
+      const p = new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
+      const get = t => Number(p.find(x => x.type === t).value);
+      const days = Math.round((Date.UTC(get("year"), 11, 25) - Date.UTC(get("year"), get("month") - 1, get("day"))) / 864e5);
+      if (days === 0) return "Merry Christmas!";
+      if (days === 1) return "Santa\u2019s on his way tonight!";
+      return days > 1 ? `${days} sleeps till Christmas` : "";
+    }
+
+    function startChristmas() {
+      if (xmas.on) return;
+      xmas.on = true;
+      document.body.classList.add("xmas-c");
+      const app = document.querySelector(".weather-app");
+      const decor = buildChristmasDecor();
+      app.prepend(decor);
+
+      // Santa's first pass comes right after the loading screen clears, then every 25 seconds.
+      const flyer = decor.querySelector(".xc-fly");
+      const launch = () => { flyer.classList.remove("go"); void flyer.offsetWidth; flyer.classList.add("go"); };
+      const firstFlight = () => {
+        if (!els.loading.classList.contains("hide")) { xmas.timers.push(setTimeout(firstFlight, 400)); return; }
+        xmas.timers.push(setTimeout(launch, 1500));
+        xmas.timers.push(setInterval(launch, 25000));
+      };
+      firstFlight();
+
+      addChristmasCaps();
+      xmas.observer = new MutationObserver(addChristmasCaps);
+      xmas.observer.observe(document.querySelector(".main-grid"), { childList: true, subtree: true });
+
+      const loc = document.querySelector(".location"), greet = "Merry Christmas from Grumpy\u2019s";
+      xmas.town = loc.textContent;
+      xmas.showGreeting = () => { if (loc.textContent !== greet) xmas.town = loc.textContent; loc.textContent = greet; };
+      xmas.timers.push(setInterval(() => {
+        loc.classList.add("xc-fade");
+        setTimeout(() => {
+          if (!xmas.on) return;
+          if (loc.textContent === greet) loc.textContent = xmas.town;
+          else { xmas.town = loc.textContent; loc.textContent = greet; }
+          loc.classList.remove("xc-fade");
+        }, 500);
+      }, 8000));
+
+      const label = christmasCountdownLabel();
+      if (label) {
+        const cane = `<svg viewBox="0 0 16 26"><defs><pattern id="xcStripe" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><rect width="3" height="6" fill="#e0313c"/></pattern></defs><path d="M4 25V8a4.5 4.5 0 0 1 9 0v2" stroke="url(#xcStripe)" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>`;
+        document.querySelector(".footer").insertAdjacentHTML("beforeend", `<span class="xc-count">${cane}${label}</span>`);
+      }
+    }
+
+    function stopChristmas() {
+      if (!xmas.on) return;
+      xmas.on = false;
+      xmas.timers.forEach(t => { clearTimeout(t); clearInterval(t); });
+      xmas.timers = [];
+      if (xmas.observer) xmas.observer.disconnect();
+      document.querySelectorAll(".xc-decor, .xc-cap, .xc-count").forEach(el => el.remove());
+      const loc = document.querySelector(".location");
+      loc.classList.remove("xc-fade");
+      if (loc.textContent.startsWith("Merry Christmas")) loc.textContent = xmas.town;
+      document.body.classList.remove("xmas-c");
+    }
+
     function applySeasonalTheme() {
-      document.body.classList.toggle("halloween", getHolidayEffect() === "halloween");
+      const effect = getHolidayEffect();
+      document.body.classList.toggle("halloween", effect === "halloween");
+      if (effect === "christmas") startChristmas(); else stopChristmas();
     }
 
     function renderHolidayLayer() {
@@ -1082,39 +1714,45 @@
       renderWeatherVisual(current.weather_code, current.is_day);
       els.conditionText.textContent = condition;
       els.feelsLike.textContent = `Feels like ${round(current.apparent_temperature)}°`;
-      els.summaryLine.textContent = buildSummary(condition, daily);
       els.highLow.textContent = `${round(daily.temperature_2m_max[0])}° / ${round(daily.temperature_2m_min[0])}°`;
       els.precipChance.textContent = `${round(daily.precipitation_probability_max[0] ?? 0)}%`;
       els.windSpeed.textContent = `${round(current.wind_speed_10m)} mph`;
-      els.sunsetTime.textContent = formatTime(new Date(daily.sunset[0]));
 
-      const now = new Date();
-      const startIndex = hourly.time.findIndex(t => new Date(t) >= now);
-      const safeStart = Math.max(0, startIndex);
-      const nextSix = hourly.time.slice(safeStart, safeStart + 6);
+      // After sunset (or before sunrise), show the next sunrise instead of a sunset that already happened.
+      const nowMs = Date.now();
+      let sunLabel = "Sunset", sunTime = daily.sunset[0];
+      if (nowMs >= Date.parse(daily.sunset[0])) { sunLabel = "Sunrise"; sunTime = daily.sunrise[1] || daily.sunrise[0]; }
+      else if (nowMs < Date.parse(daily.sunrise[0])) { sunLabel = "Sunrise"; sunTime = daily.sunrise[0]; }
+      els.sunLabel.textContent = sunLabel;
+      els.sunsetTime.textContent = formatTime(new Date(sunTime));
 
-      els.hourlyRow.innerHTML = nextSix.map((time, i) => {
-        const idx = safeStart + i;
-        const hourDate = new Date(time);
-        const hourIsDay = isDayAt(hourDate, data);
-        const [label, hourIcon] = weatherInfo(hourly.weather_code[idx], hourIsDay);
-        return `
-          <div class="hour-box" title="${label}">
-            <div class="hour-time">${formatHour(hourDate)}</div>
-            <div class="hour-icon">${hourIcon}</div>
-            <div class="hour-temp">${round(hourly.temperature_2m[idx])}°</div>
-          </div>
-        `;
-      }).join("");
+      // "Coming up" row
+      const outlook = buildOutlook(data);
+      els.outlook.className = `outlook${outlook.kind ? " " + outlook.kind.toLowerCase() : ""}${outlook.soon ? " soon" : ""}`;
+      els.outlookTag.textContent = outlook.now ? "Happening now" : "Coming up";
+      els.summaryLine.textContent = outlook.text;
 
+      // "Next 3 hours" row
+      const start = currentHourIndex(data);
+      const nextHours = [];
+      for (let idx = start + 1; idx <= start + 3 && idx < hourly.time.length; idx++) {
+        const hourDate = new Date(hourly.time[idx]);
+        const [label, hourIcon] = weatherInfo(hourly.weather_code[idx], isDayAt(hourDate, data));
+        const chance = round(hourly.precipitation_probability[idx] ?? 0);
+        nextHours.push(`<span class="next-hour" title="${label}">${formatHour(hourDate)} <i>${hourIcon}</i> ${round(hourly.temperature_2m[idx])}°${chance >= 30 ? `<em>${chance}%</em>` : ""}</span>`);
+      }
+      els.hourlyRow.innerHTML = nextHours.join('<span class="next-sep"></span>');
+
+      // Five day tiles
       els.dailyList.innerHTML = daily.time.slice(0, 5).map((dateText, i) => {
         const [label, dayIcon] = weatherInfo(daily.weather_code[i], 1);
+        const chance = round(daily.precipitation_probability_max[i] ?? 0);
         return `
-          <div class="day-row" title="${label}">
+          <div class="glass-card day-tile${i === 0 ? " today" : ""}" title="${label}">
             <div class="day-name">${i === 0 ? "Today" : formatDay(new Date(dateText + "T12:00:00"))}</div>
             <div class="day-icon">${dayIcon}</div>
-            <div class="day-range">${round(daily.temperature_2m_max[i])}° / ${round(daily.temperature_2m_min[i])}°</div>
-            <div class="day-pop">${round(daily.precipitation_probability_max[i] ?? 0)}%</div>
+            <div class="day-range">${round(daily.temperature_2m_max[i])}°<small>${round(daily.temperature_2m_min[i])}°</small></div>
+            <div class="day-pop">${chance >= 20 ? chance + "% chance" : ""}</div>
           </div>
         `;
       }).join("");
@@ -1171,6 +1809,8 @@
         els.currentTemp.textContent = "--°";
         els.conditionText.textContent = "Weather unavailable";
         els.feelsLike.textContent = "Waiting for live weather";
+        els.outlook.className = "outlook";
+        els.outlookTag.textContent = "Coming up";
         els.summaryLine.textContent = "Forecast will return automatically";
         els.weatherVisual.innerHTML = "";
         for (const name of ["highLow", "precipChance", "windSpeed", "sunsetTime"]) els[name].textContent = "--";
@@ -1491,7 +2131,9 @@
     }
 
     fitBoard();
+    setInterval(rotateOutlook, 7000);
     addEventListener("resize", fitBoard);
+    buildStars();
     updateClock();
     renderHolidayLayer();
     setInterval(updateClock, 1000);
